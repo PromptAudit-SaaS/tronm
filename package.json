@@ -1,16 +1,51 @@
 {
   "name": "@promptaudit/tronm",
   "version": "0.12.0",
-  "private": true,
+  "private": false,
   "description": "Helps an AI understand what a person means: intent reading with literal quote checks, answer review, project memory and research briefs. Local-first, zero dependencies.",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22" },
-  "bin": { "tronm": "./dist/cli.js" },
-  "files": ["dist", "assets", "README.md", "LICENSE"],
+  "homepage": "https://github.com/PromptAudit-SaaS/tronm#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PromptAudit-SaaS/tronm.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PromptAudit-SaaS/tronm/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "craft-coding",
+    "vibe-coding",
+    "ai-agents",
+    "claude-desktop",
+    "work-contracts",
+    "project-memory",
+    "local-first",
+    "zero-dependency"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "tronm": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md"
+  ],
   "scripts": {
     "build": "bun build src/cli.ts --outfile dist/cli.js --target node --format esm",
     "test": "bun test src",
+    "release:check": "bun scripts/release-policy.ts",
     "prepublishOnly": "bun run build && bun run test"
   }
 }

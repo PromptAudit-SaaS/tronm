@@ -1,0 +1,48 @@
+name: Publish to npm
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Approved immutable tag (v followed by the package version)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'PromptAudit-SaaS/tronm' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Verify approved main tree and exact tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          node -e 'if (!/^v\d+\.\d+\.\d+$/.test(process.env.RELEASE_TAG || "")) process.exit(1)'
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          node -e 'const p=require("./package.json"); if(p.private!==false || process.env.RELEASE_TAG!=="v"+p.version) process.exit(1)'
+      - name: Require npm OIDC support
+        run: node -e 'const v=require("child_process").execFileSync("npm",["--version"],{encoding:"utf8"}).trim().split(".").map(Number); if(v[0]<11 || (v[0]===11 && (v[1]<5 || (v[1]===5 && v[2]<1)))) process.exit(1)'
+      - run: bun run build
+      - run: bun run test
+      - name: Check the exact package before publication
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: bun scripts/release-policy.ts --release
+      - run: npm publish --access public --provenance
+      - name: Read back the published version
+        run: npm view "@promptaudit/tronm@$(node -p 'require("./package.json").version')" version dist.integrity
