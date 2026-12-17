@@ -621,6 +621,10 @@ This is word lists and word overlap in German and English, not understanding. Sh
 
 ## Development
 
+### npm distribution preparation
+
+See [RELEASE.md](RELEASE.md) for the owner-controlled npm checklist. `bun run release:check` inspects the dry-run tarball after building; it does not publish. `templates/publish.yml` is copied to the standalone workflow location by the preparation script and requires manual dispatch, the `npm-release` environment and configured npm trusted publishing. The source preparation keeps `private: true`; this separately approved npm candidate uses `private: false`. npm account access, initial-package setup, environment protection and actual publication are not established by this template. After a verified npm release, use the explicit scoped-package command `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package.
+
 Source in `src/`, tests beside it, one bundled file in `dist/cli.js`. No runtime dependencies; `fetch`, `http` and `crypto` are Node built-ins. `templates/ci.yml` is a workflow for a standalone repository (Linux, macOS, Windows; actions pinned by commit). `scripts/render-demo.py` (Python with Pillow, developer-only) redraws `assets/demo.gif` and `assets/demo.txt` from a fresh run of the built CLI; run it again whenever that output changes. `bun scripts/prepare-standalone.ts <empty directory outside this repository>` copies the package into the layout of a standalone repository (workflow and feedback forms under `.github/`) and checks the copy: only relative and `node:` imports, no runtime dependency, README links resolve, `private` still set. It creates no git repository and uploads or publishes nothing; the workflow it places has not run until GitHub runs it.
 
 ## 0.9.0 validation scope
