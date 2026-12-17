@@ -26,7 +26,7 @@ describe("task evidence checkpoints", () => {
     expect(promised.blockers).toContain("Wording needs review: effect");
     expect(report.checks[0]?.status).toBe("passed");
     expect(report.releaseAsCompleted).toBe(false);
-    expect(await readdir(root)).toEqual(["map.md", "menu.ts"]);
+    expect((await readdir(root)).sort()).toEqual(["map.md", "menu.ts"]);
   }));
   test("fresh read rejects stale success after a file change", async () => fixture(async root => {
     const gate = new Checkpoints(); const p = await gate.prepare(root, spec);

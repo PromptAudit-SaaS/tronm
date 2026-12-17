@@ -297,7 +297,7 @@ describe("task-bound evidence through the AI connection", () => {
       expect((await data("assess_task", input, ctx)).payload["status"]).toBe("hold");
       expect((await callTool("assess_task", { ...input, conditions: [] }, ctx)).isError).toBe(true);
       expect((await data("assess_task", { ...input, claimsComplete: true }, ctx)).payload["releaseAsCompleted"]).toBe(false);
-      expect(await readdir(root)).toEqual(["map.md", "menu.ts"]);
+      expect((await readdir(root)).sort()).toEqual(["map.md", "menu.ts"]);
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 });
