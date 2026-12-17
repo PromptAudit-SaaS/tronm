@@ -93,7 +93,18 @@ transcript = "\n".join([
     f"$ {CMD1}", err1.strip(), "", NOTE, "",
     f"$ {CMD2}", out2.rstrip("\n"), err2.strip(), f"(exit code {code2})", "",
 ])
-with open(os.path.join(PKG, "assets", "demo.txt"), "w", encoding="utf-8", newline="\n") as f:
+transcript_path = os.path.join(PKG, "assets", "demo.txt")
+readme_path = os.path.join(PKG, "README.md")
+with open(transcript_path, encoding="utf-8") as f:
+    old_transcript = f.read().rstrip("\n")
+with open(readme_path, encoding="utf-8") as f:
+    readme = f.read()
+old_fence = "```text\n" + old_transcript + "\n```"
+if readme.count(old_fence) != 1:
+    sys.exit("README must contain exactly one complete previous demo transcript; no files replaced.")
+with open(readme_path, "w", encoding="utf-8", newline="\n") as f:
+    f.write(readme.replace(old_fence, "```text\n" + transcript.rstrip("\n") + "\n```", 1))
+with open(transcript_path, "w", encoding="utf-8", newline="\n") as f:
     f.write(transcript)
 
 # ---------------------------------------------------------------- drawing
