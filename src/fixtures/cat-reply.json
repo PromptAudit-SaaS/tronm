@@ -1,0 +1,43 @@
+{
+ "language": "en",
+ "goal": "The person wants a funny story about a cat detective that is not scary.",
+ "said": [
+  {
+   "point": "They want a story.",
+   "quote": "i want a story"
+  },
+  {
+   "point": "The story should be about a cat.",
+   "quote": "abot a cat"
+  },
+  {
+   "point": "The cat should be a detective.",
+   "quote": "a cat that is a detektiv"
+  },
+  {
+   "point": "The story should be funny.",
+   "quote": "it shud be funny"
+  },
+  {
+   "point": "The story should not be scary.",
+   "quote": "not scary"
+  }
+ ],
+ "possible": [],
+ "open": [
+  "Story length",
+  "Intended audience",
+  "Setting",
+  "The mystery the cat investigates"
+ ],
+ "expertise": [
+  "Storytelling",
+  "Humour",
+  "Mystery writing"
+ ],
+ "question": {
+  "text": "",
+  "why": "",
+  "options": []
+ }
+}
