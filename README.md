@@ -9,7 +9,7 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask`.
 
-> **Status: open-source preview 0.12.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Not published to npm: `npx tronm` will not give you this tool. Run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: open-source preview 0.12.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.12.0, 17 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
 ## See it in 20 seconds
 
