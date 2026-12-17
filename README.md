@@ -213,6 +213,8 @@ A model proposes the reading. These checks then run locally, as plain code, and 
 Requires [Bun](https://bun.sh) to build; the built CLI runs on Node 22+.
 
 ```sh
+git clone https://github.com/PromptAudit-SaaS/tronm.git
+cd tronm
 bun run build
 node dist/cli.js --help
 node dist/cli.js demo
