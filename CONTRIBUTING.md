@@ -4,7 +4,7 @@ TRONM aims to help people and AI understand each other, preserve the person's pu
 
 ## Current status
 
-TRONM 0.12.0 is an MIT-licensed open-source preview in [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm), not an npm release. Use the [issue template chooser](https://github.com/PromptAudit-SaaS/tronm/issues/new/choose) for voluntary, sanitised reports. No report is sent automatically and no conversation is collected.
+TRONM 0.12.0 is an MIT-licensed open-source package published on npm as [@promptaudit/tronm](https://www.npmjs.com/package/@promptaudit/tronm) and maintained in [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Use the [issue template chooser](https://github.com/PromptAudit-SaaS/tronm/issues/new/choose) for voluntary, sanitised reports. No report is sent automatically and no conversation is collected.
 
 ## Protect your information first
 
@@ -53,4 +53,4 @@ Report the commands you actually ran and their results. Do not imply that a loca
 
 The three Markdown issue templates are kept under `templates/` and copied into `.github/ISSUE_TEMPLATE/` by the standalone preparation script. The standalone repository runs `.github/workflows/ci.yml`; `templates/ci.yml` is its source template. A workflow file is not evidence that a run passed: consult the repository Actions results.
 
-The npm release remains separate. These documents transmit no feedback; submitting a public GitHub issue is your explicit action.
+GitHub source updates do not change the published npm package; future npm versions require a separate release. These documents transmit no feedback; submitting a public GitHub issue is your explicit action.
