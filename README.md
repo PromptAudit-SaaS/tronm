@@ -389,6 +389,18 @@ Without a source checkout, the published npm package starts the same server. The
 
 The existing agreement tools read `TRONM.md`. The optional task checkpoints also read explicitly named source files under the server's `--dir`; they return hashes and condition results, never file contents. No tool writes a file. It calls no model and opens no network connection; it needs no `TRONM_API_URL`. The AI decides when to call a tool: TRONM cannot make it do so, and `confirmed` in `check_reading` is what the AI reports about the person, not something TRONM can check.
 
+### An AI that has its own terminal
+
+Some AI coding assistants work in a sandbox with a terminal and access to npm. There you install nothing yourself: `npx` fetches the package on the first call. Tell the assistant, for example:
+
+> Use TRONM from npm in this chat. Before you answer, save my words unchanged to a file and run `npx -y @promptaudit/tronm intent <words file>`; write your reading as JSON and check it with `--reply <reading file>`. Put your final reply in a file, run `npx -y @promptaudit/tronm witness <reply file> --words <words file>` and append the receipt lines unchanged below the reply.
+
+- The assistant runs TRONM as a command before and after a reply. This is not a connected MCP server: the tools of `tronm mcp` are not offered this way.
+- It needs a terminal and a connection to npm. A chat window without a terminal cannot fetch a package. Fetching is a network call made by `npx`; TRONM's own commands send nothing without `--ask`.
+- A sandbox that is reset loses the package, and the next call fetches it again. To get the same release every time, name it: `@promptaudit/tronm@<version>`.
+- The assistant decides whether it runs the commands. A standing rule in the tool's rule file or a saved skill asks for it on every reply; TRONM cannot make the assistant do so.
+- Tried, not measured: both commands were run from the published package in an empty directory on Linux with Node 24 (18 December 2026), and an assistant in a Lovable chat runs them this way through a saved skill. Whether replies get better is not measured.
+
 ### Bound step guidance
 
 For multi-step project work, use `draft_guide` to get drafting instructions, then let the connected AI propose a small plan. TRONM does not autonomously understand, decompose or develop itself. `prepare_guide` validates that plan before edits and binds it to this connection and explicit `--dir`; `assess_guide_step` checks the current step before returning the next one.
@@ -610,6 +622,7 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - Whether a coding AI builds **better software** from a TRONM build order than from the same description without it, and whether the draft's architecture is sound. Neither was judged; no build order was carried out.
 - `--ask` against a model on your own machine, against other hosted providers or other models: two single runs against one hosted endpoint are all there is.
 - `tronm mcp` inside **Claude Desktop or any other AI client**: one manual trial by the owner in Claude Desktop on Windows (17 December 2026) listed the sixteen tools and bound one work contract. That is a single observation, not a measurement. Whether an AI calls the tools at the right moment, how often it skips them and whether the result is better than without them is not measured.
+- TRONM run as a command by an **AI with its own terminal**: tried in one Linux sandbox and in one chat product. Other tools, how often the assistant skips the commands and any effect on the replies are not measured.
 - Whether an AI client **issues a receipt for every reply** without being asked, and whether people actually recompute them. Receipts copied out of a chat window that renders Markdown may differ from the text that was checked; this was not tested in any client.
 - Windows and macOS beyond the automated tests: the test suite passed in GitHub's CI on Ubuntu, Windows and macOS with Node 22 and 24 (17 December 2026). Apart from the one Claude Desktop trial on Windows named above, nothing was tried by hand on either.
 - The reading comes from a model and can be wrong. The quote and number checks catch invented statements, not a wrong interpretation of words that are really there. That is what the confirmation step is for.
