@@ -136,7 +136,7 @@ See [Contributing to TRONM](CONTRIBUTING.md) for the proposed review-and-retest 
 | Check | `tronm check`, `tronm tune`, `tronm heal`, `tronm ship` | A review of an AI answer against the order (backed / claimed / deviation), prompt hints, conservative JSON repair, read-only project observations. |
 | Steer | `tronm anchor`, `tronm drift` | A standing working agreement for a long AI session, built from `TRONM.md` (what is settled, what is rejected, how to answer), and a local word check of one AI reply against it, with the correction to send back. |
 | Close | `tronm handover` | The closing of a working session: what is finished and how it was checked, what is open, what must not change, the next step. With `--online`, twelve security points where only "checked, with evidence" counts as checked. The result is the text that starts the next session. |
-| Connect an AI | `tronm mcp` | A local connection for AI clients that speak the Model Context Protocol, for example Claude Desktop: the AI itself calls TRONM before it works. Nine read-only tools; no model call, no network, no file change. |
+| Connect an AI | `tronm mcp` | A local connection for AI clients that speak the Model Context Protocol, for example Claude Desktop: the AI itself calls TRONM before it works. Sixteen read-only tools; no model call, no network, no file change. |
 | Show the step | `tronm witness` | A step receipt for one reply: a few lines stating the word-check result and hashes of the exact text and the named files, which anyone can recompute with `--verify`. It records one call, not who made it. |
 | Remember | `tronm memory` | One plain file, `TRONM.md`, with rules, decisions, rejected ideas, done and open points, and a re-entry text for the next AI session. |
 
@@ -368,6 +368,14 @@ The command prints an entry like this and writes nothing:
 ```
 
 In Claude Desktop open Settings > Developer > Edit Config, add the `tronm` entry to `mcpServers` in `claude_desktop_config.json` (keep the entries that are already there) and restart the client. `--dir` is optional: with it, the AI can read `TRONM.md` of that one directory; without it, it gets the answering rules only.
+
+Without a source checkout, the published npm package starts the same server. The entry then reads:
+
+```json
+{ "mcpServers": { "tronm": { "command": "npx", "args": ["-y", "@promptaudit/tronm", "mcp", "--dir", "/path/to/your/project"] } } }
+```
+
+`npx` fetches the package from npm when it is not installed yet; the TRONM server itself opens no network connection. The server is also listed in the [Glama MCP directory](https://glama.ai/mcp/servers/PromptAudit-SaaS/tronm).
 
 | Tool | What the AI gets |
 | --- | --- |
@@ -601,9 +609,9 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - Tests with real people, children, or languages beyond German, English and one Portuguese case.
 - Whether a coding AI builds **better software** from a TRONM build order than from the same description without it, and whether the draft's architecture is sound. Neither was judged; no build order was carried out.
 - `--ask` against a model on your own machine, against other hosted providers or other models: two single runs against one hosted endpoint are all there is.
-- `tronm mcp` inside **Claude Desktop or any other AI client**: it was not installed in one. Whether an AI calls the tools at the right moment, how often it skips them and whether the result is better than without them is not measured.
+- `tronm mcp` inside **Claude Desktop or any other AI client**: one manual trial by the owner in Claude Desktop on Windows (17 December 2026) listed the sixteen tools and bound one work contract. That is a single observation, not a measurement. Whether an AI calls the tools at the right moment, how often it skips them and whether the result is better than without them is not measured.
 - Whether an AI client **issues a receipt for every reply** without being asked, and whether people actually recompute them. Receipts copied out of a chat window that renders Markdown may differ from the text that was checked; this was not tested in any client.
-- Windows and macOS: the CI template covers them, but it has not run yet.
+- Windows and macOS beyond the automated tests: the test suite passed in GitHub's CI on Ubuntu, Windows and macOS with Node 22 and 24 (17 December 2026). Apart from the one Claude Desktop trial on Windows named above, nothing was tried by hand on either.
 - The reading comes from a model and can be wrong. The quote and number checks catch invented statements, not a wrong interpretation of words that are really there. That is what the confirmation step is for.
 
 ## Boundaries
