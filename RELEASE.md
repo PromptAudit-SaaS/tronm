@@ -17,12 +17,14 @@ In an independently prepared copy, run `bun run build`, `bun run test` and `bun 
 
 Initial npm authentication, environment protection, actual publication and registry installation remain separate from this preparation. No npm credentials are stored by this package. GitHub source availability does not mean npm availability.
 
-## MCP Registry (prepared with 0.13.1, not submitted)
+## MCP Registry (0.13.1 listed on 19 December 2026)
 
 The official MCP Registry reads the ownership marker `mcpName` from the npm manifest of the exact version named in `server.json`. npm 0.13.0 carries no marker and cannot be listed. 0.13.1 adds the marker and the descriptor and changes no behaviour.
 
 1. Publish 0.13.1 on npm through the steps above and read back that the served manifest carries `mcpName: io.github.PromptAudit-SaaS/tronm`.
 2. Put `templates/publish-registry.yml` into `.github/workflows/publish-registry.yml` of the standalone repository (the assembly script does this) and dispatch it from main with the published tag. It refuses a descriptor that differs from the manifest or from npm, verifies the pinned publisher with Sigstore and authenticates with GitHub OIDC; no long-lived secret is involved.
 3. Read back `https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.PromptAudit-SaaS/tronm` before stating a listing anywhere.
+
+Evidence, 19 December 2026: npm served 0.13.1 with the marker and a provenance attestation; the Registry API returned 0.13.1, status `active`, `isLatest: true`, published at `2026-12-19T04:56:04.407909Z`. Not performed: any AI-client session with this version, Windows or macOS installation checks.
 
 A Registry listing is not an entry in an AI client's own directory, and it is neither a certification nor an endorsement. Directories such as Claude's are separate submissions with their own review.
