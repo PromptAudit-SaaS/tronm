@@ -1,6 +1,6 @@
 {
   "name": "@promptaudit/tronm",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": false,
   "description": "Helps an AI understand what a person means: intent reading with literal quote checks, answer review, project memory and research briefs. Local-first, zero dependencies.",
   "type": "module",

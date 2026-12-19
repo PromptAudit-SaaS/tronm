@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MEMORY_FILE, addEntry, closeOpen, emptyMemory, memoryBrief, parseMemory, readMemory, serializeMemory, writeMemory } from "./memory";
+import { MEMORY_FILE, MEMORY_SEARCH_DEPTH, addEntry, closeOpen, emptyMemory, findMemoryDirectory, memoryBrief, parseMemory, readMemory, serializeMemory, writeMemory } from "./memory";
 
 const day = "2026-01-02";
 const sample = () => {
@@ -70,5 +70,50 @@ describe("project memory", () => {
       expect(await readFile(join(linked, "target.md"), "utf8")).toBe("keep");
       expect((await readdir(linked)).sort()).toEqual([MEMORY_FILE, "target.md"]);
     } finally { await rm(linked, { recursive: true, force: true }); }
+  });
+});
+
+describe("finding project memory without --dir", () => {
+  const project = async () => realpath(await mkdtemp(join(tmpdir(), "tronm-find-")));
+  test("the start directory and its parents are searched, nearest first", async () => {
+    const root = await project();
+    try {
+      const deep = join(root, "src", "parts");
+      await mkdir(deep, { recursive: true });
+      expect(await findMemoryDirectory(deep)).toBeNull();
+      await writeMemory(root, sample());
+      expect(await findMemoryDirectory(root)).toBe(root);
+      expect(await findMemoryDirectory(deep)).toBe(root);
+      await writeMemory(join(root, "src"), sample());
+      expect(await findMemoryDirectory(deep)).toBe(join(root, "src"));
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("the search ends at the repository top and never crosses into the directory above it", async () => {
+    const root = await project();
+    try {
+      const repo = join(root, "repo"), inner = join(repo, "app");
+      await mkdir(join(repo, ".git"), { recursive: true });
+      await mkdir(inner);
+      await writeMemory(root, sample());
+      expect(await findMemoryDirectory(inner)).toBeNull();
+      expect(await findMemoryDirectory(repo)).toBeNull();
+      await writeMemory(repo, sample());
+      expect(await findMemoryDirectory(inner)).toBe(repo);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("a linked TRONM.md is not used and ends the search; the climb is bounded", async () => {
+    const root = await project();
+    try {
+      await writeMemory(root, sample());
+      const linked = join(root, "linked");
+      await mkdir(linked);
+      await symlink(join(root, MEMORY_FILE), join(linked, MEMORY_FILE));
+      expect(await findMemoryDirectory(linked)).toBeNull();
+      let deep = root;
+      for (let i = 0; i <= MEMORY_SEARCH_DEPTH; i++) deep = join(deep, `d${i}`);
+      await mkdir(deep, { recursive: true });
+      expect(await findMemoryDirectory(deep)).toBeNull();
+      expect(await findMemoryDirectory(join(deep, ".."))).toBe(root);
+    } finally { await rm(root, { recursive: true, force: true }); }
   });
 });

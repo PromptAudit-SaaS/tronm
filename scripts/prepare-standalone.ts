@@ -20,7 +20,7 @@ if (inside(monorepo, await realpath(out))) throw new Error("The target must lie 
 if ((await readdir(out)).length) throw new Error("The target directory is not empty.");
 
 // Everything the public repository holds. AGENTS.md stays behind: it is this monorepo's working file.
-const COPY = ["src", "assets", "scripts", "templates", "README.md", "LICENSE", "CONTRIBUTING.md", "package.json", "tsconfig.json"];
+const COPY = ["src", "assets", "scripts", "templates", "README.md", "LICENSE", "CONTRIBUTING.md", "RELEASE.md", "package.json", "tsconfig.json", "glama.json"];
 for (const name of COPY) await cp(join(pkg, name), join(out, name), { recursive: true, errorOnExist: true, force: false });
 
 // The CI template and the feedback forms go where GitHub looks for them.
@@ -28,6 +28,9 @@ const ci = (await readFile(join(pkg, "templates", "ci.yml"), "utf8")).split("\n"
 if (!ci[0]?.startsWith("# Template")) throw new Error("templates/ci.yml no longer starts with its template note.");
 await mkdir(join(out, ".github", "workflows"), { recursive: true });
 await writeFile(join(out, ".github", "workflows", "ci.yml"), ci.slice(1).join("\n"));
+const publish = (await readFile(join(pkg, "templates", "publish.yml"), "utf8")).split("\n");
+if (!publish[0]?.startsWith("# Template")) throw new Error("templates/publish.yml must start with its template note.");
+await writeFile(join(out, ".github", "workflows", "publish.yml"), publish.slice(1).join("\n"));
 await mkdir(join(out, ".github", "ISSUE_TEMPLATE"), { recursive: true });
 for (const name of (await readdir(join(pkg, "templates"))).filter(n => n.startsWith("issue-") && n.endsWith(".md")))
   await cp(join(pkg, "templates", name), join(out, ".github", "ISSUE_TEMPLATE", name.replace(/^issue-/, "")));

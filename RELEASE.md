@@ -1,6 +1,6 @@
 # npm release preparation
 
-The owner approved npm publication on 17 December 2026. This candidate sets `private: false`, but that is not evidence of publication. Nothing here uploads a package or changes its licence. The npm name is `@promptaudit/tronm`; the executable is `tronm`. Once publication is verified, the explicit command is `npx --package @promptaudit/tronm tronm --help`, not `npx tronm`.
+The owner approved this Open-Source update on 19 December 2026. This candidate sets `private: false`; that is not evidence of publication. Nothing here uploads a package or changes its licence. The npm name is `@promptaudit/tronm`; the executable is `tronm`. Once publication is verified, the explicit command is `npx --package @promptaudit/tronm tronm --help`, not `npx tronm`.
 
 ## Local inspection
 

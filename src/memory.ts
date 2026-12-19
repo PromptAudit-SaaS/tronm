@@ -1,7 +1,8 @@
 /** Project memory: one plain Markdown file (TRONM.md) holding the owner's own statements. Nothing here inspects the project. */
-import { lstat, open, rename, unlink } from "node:fs/promises";
+import { lstat, open, realpath, rename, unlink } from "node:fs/promises";
 import { constants } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, parse, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { readLocal } from "./ship";
 
@@ -119,6 +120,28 @@ export function memoryBrief(memory: Memory, date: string): string {
 export async function readMemory(directory: string): Promise<Memory | null> {
   const source = await readLocal(directory, MEMORY_FILE);
   return source === null ? null : parseMemory(source);
+}
+
+/** How many directories above the start the search for TRONM.md may climb. */
+export const MEMORY_SEARCH_DEPTH = 8;
+
+/**
+ * Finds the directory holding TRONM.md for a command that was given no --dir: the start directory, then its parents.
+ * The climb ends at the repository top (a directory holding .git), at the home directory, at the filesystem root and
+ * after MEMORY_SEARCH_DEPTH levels; home and root themselves are never used, and a linked TRONM.md ends the search.
+ * Reads no file content and lists no directory. Returns null when nothing was found.
+ */
+export async function findMemoryDirectory(start: string): Promise<string | null> {
+  let current = await realpath(start);
+  const home = resolve(homedir());
+  for (let depth = 0; depth <= MEMORY_SEARCH_DEPTH; depth++) {
+    if (current === parse(current).root || current === home) return null;
+    const found = await lstat(join(current, MEMORY_FILE)).catch(() => null);
+    if (found) return found.isFile() ? current : null;
+    if (await lstat(join(current, ".git")).catch(() => null)) return null;
+    current = dirname(current);
+  }
+  return null;
 }
 
 /** Writes TRONM.md in the chosen directory. Refuses links and anything that is not a regular file; replaces through a temporary file so a failed write leaves the old file intact. */

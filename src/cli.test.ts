@@ -1,16 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 /** No provider variables: any attempt to reach a model must fail by configuration, not by network. */
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("TRONM_")));
+/** Start directory outside any project, so that no TRONM.md above the test run is found by accident. */
+const neutral = mkdtempSync(join(tmpdir(), "tronm-neutral-"));
 const run = (args: string[], input?: string, cwd?: string) =>
-  spawnSync("node", [cli, ...args], { encoding: "utf8", env, ...(input === undefined ? {} : { input }), ...(cwd ? { cwd } : {}) });
+  spawnSync("node", [cli, ...args], { encoding: "utf8", env, ...(input === undefined ? {} : { input }), cwd: cwd ?? neutral });
 const words = "ich wil ein spil mit einem drachen der feuer macht und man kan fligen";
 const reading = (question = "") => JSON.stringify({
   language: "de", goal: "Die Person möchte ein Spiel mit einem Drachen, der Feuer macht.",
@@ -296,7 +299,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.12.0");
+    expect(run(["--version"]).stdout.trim()).toBe("0.13.0");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -377,7 +380,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.12.0 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.13.0 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");
@@ -500,4 +503,41 @@ test("built CLI linked contract holds omitted evidence and carries supplied evid
       expect(run(["witness", join(out, "reply.txt"), "--dir", root, "--contract", join(out, "snapshot.json"), "--answer", join(out, "answer.json")]).status).toBe(1);
     }
   } finally { await rm(root, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }
+});
+
+describe("built CLI: witness finds TRONM.md without --dir", () => {
+  const reply = "notes.md was read. The form itself was not checked.";
+  test("from a subdirectory the receipt binds the project memory and verifies the same way; named files still need --dir", async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "tronm-auto-")));
+    try {
+      const sub = join(root, "src");
+      await mkdir(sub);
+      await writeFile(join(root, "notes.md"), "notes\n");
+      expect(run(["memory", "add", "rule", "Prices stay in CHF", "--dir", root, "--write"]).status).toBe(0);
+      const explicit = run(["witness", "--dir", root], reply);
+      const auto = run(["witness"], reply, sub);
+      expect(auto.status).toBe(0);
+      expect(auto.stderr).toContain(`TRONM.md was found in ${root} and read`);
+      const memoryLine = (out: string) => out.split("\n").find(line => line.includes("TRONM.md"));
+      expect(memoryLine(auto.stdout)).toMatch(/TRONM\.md [0-9a-f]{12}/);
+      expect(memoryLine(auto.stdout)).toBe(memoryLine(explicit.stdout));
+      expect(run(["witness", "--verify"], `${reply}\n\n${auto.stdout}`, sub).status).toBe(0);
+      const elsewhere = run(["witness", "--verify"], `${reply}\n\n${auto.stdout}`);
+      expect(elsewhere.status).toBe(1);
+      expect(elsewhere.stderr).toContain("--dir");
+      const files = run(["witness", "--files", "notes.md"], reply, root);
+      expect(files.status).toBe(1);
+      expect(files.stderr).toContain("Files need an explicit project directory (--dir).");
+      const named = run(["witness", "--dir", root, "--files", "notes.md"], reply);
+      const refused = run(["witness", "--verify"], `${reply}\n\n${named.stdout}`, sub);
+      expect(refused.status).toBe(1);
+      expect(refused.stderr).toContain("names project files");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("outside any project the receipt says that no project memory was read", () => {
+    const bare = run(["witness"], reply);
+    expect(bare.status).toBe(0);
+    expect(bare.stderr).toContain("project memory was not read");
+    expect(bare.stdout).not.toMatch(/TRONM\.md [0-9a-f]{12}/);
+  });
 });

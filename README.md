@@ -9,7 +9,9 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask`.
 
-> **Status: open-source preview 0.12.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.12.0, 17 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: release candidate 0.13.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.12.0, 17 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+
+0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. GitHub/npm publication of this candidate is pending.
 
 ## See it in 20 seconds
 
@@ -17,10 +19,10 @@ MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent any
 
 A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
 
-The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.12.0, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
+The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.13.0, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
 
 ```text
-# TRONM 0.12.0, built from source. `tronm` stands for `node dist/cli.js`.
+# TRONM 0.13.0, built from source. `tronm` stands for `node dist/cli.js`.
 # Fictional three-file project. Complete output of both commands (stdout, then stderr).
 
 $ cat words.txt
@@ -33,14 +35,14 @@ Bound. Keep this snapshot outside the project and pass it back after the work. N
 
 $ tronm witness reply.md --dir . --contract ../snapshot.json --words words.txt
 🔴 TRONM · Work contract held · Revise
-TRONM step receipt [v7] · 0.12.0 · 2026-12-17T16:47:21Z
+TRONM step receipt [v7] · 0.13.0 · 2026-12-19T03:07:01Z
 Status: Address contract hold reasons · task content not reviewed · Reply and check data bound.
 Reply: 4ef5bde18751 · 36 characters
 Word check: no finding
 Project memory: not present
 Task words: adcf4bd83ea1 · 67 characters · 1 limiting statement(s)
-Work contract: 29cac6e748dd · snapshot 1c08c219c03e · held · 1 hold reason(s)
-Code: 76c47c2df579bbff
+Work contract: 29cac6e748dd · snapshot 48137dfea362 · held · 1 hold reason(s)
+Code: d3a07a38991c845b
 Evidence: Records the local word-check result and binds this reply and the named file snapshots with SHA-256. Scope: wording and text/file matching; factual review is separate. Task limit: only a name match against the passed words; drift without a new name written with an inner capital is not found. The contract result comes from re-reading the files named in the contract at that moment; unnamed files are not covered and no write was blocked. Check it yourself: tronm witness <file with reply and receipt> --verify
 ✕ Work contract held · Revise: 1 hold reason(s) in the named contract files need attention.
 Name match against the limiting statement ran. It sees names written with an inner capital only, not topics.
@@ -544,7 +546,9 @@ The copied v7 receipt starts with its measured result: amber for a word-only che
 The receipt goes unchanged below the reply. Save the reply together with its receipt lines and run `tronm witness that-file --verify --dir /absolute/project`. Matching text, check data and named file snapshots produces “Reply and check data match the receipt”; a changed text or named file produces “Receipt differs”. Exit code 2 on mismatch or on issuance with findings/contract hold reasons. A red receipt is still issued and states what needs attention.
 
 - The hash covers the exact reply after a fixed normalisation only: Unicode NFC, Unix line ends, no trailing blanks, no outer blank lines. A reply reworded after the call no longer matches.
-- `TRONM.md` and files are read only with an explicit `--dir`; without it the receipt says "not read". File contents never appear, only hashes. The same path rules as for task checkpoints apply (no links, no secret-like names, 128 KiB, at most 12 files).
+- CLI receipts can discover `TRONM.md` automatically as described below. Named files and work contracts require an explicit `--dir`; MCP memory access also requires `--dir`. File contents never appear in receipts, only hashes. Named files use the task-checkpoint path rules (no links, no secret-like names, 128 KiB, at most 12 files).
+**Finding `TRONM.md` without `--dir` (0.13.0).** `tronm witness reply.txt` run without `--dir` looks for `TRONM.md` in the directory it was started in and then in the directories above it, nearest first. The search ends at the repository top (a directory holding `.git`), at the home directory, at the filesystem root and after eight levels; home and root are never used and a linked `TRONM.md` ends the search. When the file is found, the receipt carries the same `TRONM.md` line as with `--dir`, and a note on stderr names the directory; when it is not, the note says that project memory was not read. `--verify` finds it the same way. Only `TRONM.md` is found like this: `--files`, `--contract` and the verification of a receipt that names files keep needing `--dir`, and the AI connection (`tronm mcp`) reads `TRONM.md` only from its explicit `--dir`. Finding the file means it was hashed and used for the word comparison; it does not mean a model read or followed it.
+
 - `--after <code>` links a receipt to the previous one. Through `tronm mcp` the tool `witness_step` also numbers the steps of one running connection (`Session: … · step n`), so a missing number is visible.
 - **What a receipt is not.** It is not a seal or a signature. It does not show who ran the call: an AI with a terminal can run TRONM, and anyone with TRONM can issue a receipt for any text. It does not show that the reply is true, that the named files were understood, or that steps without a receipt were checked. Its use is narrower: a missing receipt leaves involvement unconfirmed; it does not prove that no call happened. A claimed receipt can be recomputed instead of believed.
 
@@ -644,7 +648,7 @@ This is word lists and word overlap in German and English, not understanding. Sh
 
 ### npm distribution preparation
 
-See [RELEASE.md](RELEASE.md) for the owner-controlled npm checklist. `bun run release:check` inspects the dry-run tarball after building; it does not publish. `templates/publish.yml` is copied to the standalone workflow location by the preparation script and requires manual dispatch, the `npm-release` environment and configured npm trusted publishing. The source preparation keeps `private: true`; this separately approved npm candidate uses `private: false`. npm account access, initial-package setup, environment protection and actual publication are not established by this template. After a verified npm release, use the explicit scoped-package command `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package.
+See [RELEASE.md](RELEASE.md) for the owner-controlled npm checklist. `bun run release:check` inspects the dry-run tarball after building; it does not publish. `templates/publish.yml` is copied to the standalone workflow location by the preparation script and requires manual dispatch, the `npm-release` environment and configured npm trusted publishing. Preparation keeps `private: true`. npm account access, initial-package setup, environment protection and actual publication are not established by this template. After a verified npm release, use the explicit scoped-package command `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package.
 
 Source in `src/`, tests beside it, one bundled file in `dist/cli.js`. No runtime dependencies; `fetch`, `http` and `crypto` are Node built-ins. `templates/ci.yml` is a workflow for a standalone repository (Linux, macOS, Windows; actions pinned by commit). `scripts/render-demo.py` (Python with Pillow, developer-only) redraws `assets/demo.gif` and `assets/demo.txt` from a fresh run of the built CLI; run it again whenever that output changes. `bun scripts/prepare-standalone.ts <empty directory outside this repository>` copies the package into the layout of a standalone repository (workflow and feedback forms under `.github/`) and checks the copy: only relative and `node:` imports, no runtime dependency, README links resolve, `private` still set. It creates no git repository and uploads or publishes nothing; the workflow it places has not run until GitHub runs it.
 

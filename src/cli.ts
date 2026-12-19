@@ -7,7 +7,7 @@ import { tune, heal, MAX_BYTES } from "./core";
 import { readLocal, ship } from "./ship";
 import { assembleIntentBrief, buildUnderstanding, intentRequest, parseReading, readingWarnings, renderReading, type IntentReply } from "./intent";
 import { VERDICT_TEXT, absoluteSentences, effectSentences, buildReview, parseReview, reviewRequest, type Review } from "./review";
-import { KINDS, MEMORY_FILE, addEntry, closeOpen, emptyMemory, memoryBrief, readMemory, serializeMemory, writeMemory, type Kind } from "./memory";
+import { KINDS, MEMORY_FILE, addEntry, closeOpen, emptyMemory, findMemoryDirectory, memoryBrief, readMemory, serializeMemory, writeMemory, type Kind } from "./memory";
 import { DEPTHS, lawBrief, researchBrief, type Depth } from "./briefs";
 import { askModel, providerFromEnv } from "./provider";
 import { DRIFT_TEXT, LANGS, anchorText, checkDrift, type Drift, type Lang } from "./steer";
@@ -16,7 +16,7 @@ import { AnswerGates } from "./answer-gate";
 import { Guides, guideRequest } from "./guide";
 import { Checkpoints } from "./checkpoint";
 import { assessContract, bindContract, blockerText } from "./contract";
-import { issueWitness, receiptSignal, renderSignal, renderWitness, verificationSignal, verifyWitness } from "./witness";
+import { issueWitness, parseWitness, receiptSignal, renderSignal, renderWitness, verificationSignal, verifyWitness } from "./witness";
 import { conduct, type Ask } from "./run";
 import { startUi } from "./ui";
 import { clientConfig, serve } from "./mcp";
@@ -25,7 +25,7 @@ import { architectRequest, assembleBuildOrder, parseDraft } from "./architect";
 import { composeBrief } from "./communication";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.12.0";
+export const VERSION = "0.13.0";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work
@@ -86,7 +86,8 @@ Check
                                        --before locally compares two supplied drafts; amber only if word findings disappear.
                                        Colours appear only in a terminal (NO_COLOR disables them); receipt lines remain plain.
                                        Step receipt for one reply: word check, hash of the exact text, hashes of ${MEMORY_FILE} and the
-                                       named files (both only with --dir). Put the printed lines below the reply. Exit 2 on findings.
+                                       named files. Without --dir, ${MEMORY_FILE} is looked for in this directory and above it, up to
+                                       the repository top; named files need --dir. Put the printed lines below the reply. Exit 2 on findings.
   tronm witness [file] --verify [--dir <d>] [--words <file>] [--contract <snapshot.json>] [--lang <en|de>] [--json]
                                        With --words: also says whether the receipt names those words and repeats the name match.
                                        With --contract: also says whether the receipt names that snapshot. The contract is not assessed again.
@@ -333,12 +334,16 @@ async function drift(args: Args) {
 /** Step receipt for one reply, or the re-check of a text that carries one. Reads only; project files only with an explicit --dir. */
 async function witness(args: Args) {
   limit(args.positional, 1);
-  const directory = args.values.has("--dir") ? await projectDirectory(args) : null;
+  const chosen = args.values.has("--dir") ? await projectDirectory(args) : null;
+  // Without --dir only TRONM.md is looked for (start directory, then upwards to the repository top); named files and contracts keep needing --dir.
+  const found = chosen ? null : await findMemoryDirectory(process.cwd());
+  const directory = chosen ?? found;
   const text = await input(args.positional[0]);
   if (args.flags.has("--verify")) {
     if (args.values.has("--files") || args.values.has("--after") || args.values.has("--before")) throw new Error("--verify takes the receipt's own values; leave out --files, --after and --before.");
     const lang = language(args);
     const held = args.values.get("--contract");
+    if (!chosen && found && (parseWitness(text)?.stated.files.length ?? 0) > 0) throw new Error("This receipt names project files. Pass the project directory with --dir.");
     const result = await verifyWitness(text, directory, VERSION, lang, held === undefined ? undefined : JSON.parse(await readFileArg(held)) as unknown, await wordsArg(args));
     if (args.flags.has("--json")) stdout.write(`${JSON.stringify({...result, signal: verificationSignal(result, lang)}, null, 2)}\n`);
     else {
@@ -355,7 +360,8 @@ async function witness(args: Args) {
   const beforePath = args.values.get("--before");
   const priorReply = beforePath === undefined ? undefined : await input(beforePath);
   const snapshotFile = args.values.get("--contract");
-  if (snapshotFile !== undefined && !directory) throw new Error("--contract needs the project directory (--dir).");
+  if (files.length && !chosen) throw new Error("Files need an explicit project directory (--dir).");
+  if (snapshotFile !== undefined && !chosen) throw new Error("--contract needs the project directory (--dir).");
   if (args.flags.has("--yes") && snapshotFile === undefined) throw new Error("--yes belongs to --contract here.");
   const snapshot: unknown = snapshotFile === undefined ? undefined : JSON.parse(await readFileArg(snapshotFile));
   const answerFile = args.values.get("--answer");
@@ -369,7 +375,8 @@ async function witness(args: Args) {
   if (args.flags.has("--json")) stdout.write(`${JSON.stringify({ ...issued.witness, receipt: renderWitness(issued.witness, lang), signal, findings: issued.drift.findings, scope: issued.drift.scope, correction: issued.drift.followUp, ...(snapshotFile === undefined ? {} : { contractBlockers: blockers }) }, null, 2)}\n`);
   else {
     stderr.write(`${renderSignal(signal, Boolean(stderr.isTTY) && env["NO_COLOR"] === undefined)}\n`);
-    if (!directory) note(`No --dir: ${MEMORY_FILE} and project files were not read.`);
+    if (found) note(`No --dir: ${MEMORY_FILE} was found in ${found} and read. Named project files still need --dir.`);
+    else if (!chosen) note(`No --dir and no ${MEMORY_FILE} in this directory or above it (search ends at the repository top): project memory was not read.`);
     scopeNote(issued.drift);
     driftNotes(issued.drift);
     if (issued.drift.followUp) note(`\n${issued.drift.followUp}\n`);
