@@ -9,9 +9,9 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask`.
 
-> **Status: release candidate 0.13.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.12.0, 17 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: open-source preview 0.13.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.0, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
-0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. GitHub/npm publication of this candidate is pending.
+0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
 
 ## See it in 20 seconds
 
