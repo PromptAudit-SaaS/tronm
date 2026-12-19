@@ -9,11 +9,11 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask`.
 
-> **Status: release candidate 0.13.1, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.0, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: open-source preview 0.13.1, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.1, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
 0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
 
-0.13.1 changes no behaviour: it adds the `mcpName` ownership marker to the package manifest and a [`server.json`](server.json) descriptor, both required for a listing in the official MCP Registry. npm publication of 0.13.1 and the Registry submission are pending; until both are read back, npm serves 0.13.0 and TRONM is not listed in the Registry.
+0.13.1 changes no behaviour: it adds the `mcpName` ownership marker to the package manifest and a [`server.json`](server.json) descriptor, both required for a listing in the official MCP Registry. 0.13.1 was published on npm on 19 December 2026 and installed from npm in an empty directory (version and sixteen MCP tools checked). The official MCP Registry accepted it the same day: its API returned `io.github.PromptAudit-SaaS/tronm` 0.13.1 with status `active` and `isLatest: true` ([Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.PromptAudit-SaaS/tronm)). A Registry listing is neither a certification nor an entry in an AI client's own directory.
 
 ## See it in 20 seconds
 
