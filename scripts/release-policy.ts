@@ -16,6 +16,18 @@ export function validateManifest(manifest: Record<string, unknown>, releaseTag?:
   }
 }
 
+/** The Registry descriptor names exactly this package and version; the manifest carries the ownership marker the Registry reads from npm. */
+export function validateRegistry(manifest: Record<string, unknown>, descriptor: Record<string, unknown>): void {
+  const name = "io.github.PromptAudit-SaaS/tronm";
+  if (manifest["mcpName"] !== name) throw new Error("Registry ownership marker (mcpName) missing or unexpected in the manifest.");
+  if (descriptor["name"] !== name || descriptor["version"] !== manifest["version"]) throw new Error("Registry descriptor name or version differs from the manifest.");
+  const packages = descriptor["packages"];
+  const entry = Array.isArray(packages) && packages.length === 1 ? packages[0] as Record<string, unknown> : null;
+  const transport = entry?.["transport"] as Record<string, unknown> | undefined;
+  if (!entry || entry["registryType"] !== "npm" || entry["identifier"] !== manifest["name"] || entry["version"] !== manifest["version"] || transport?.["type"] !== "stdio")
+    throw new Error("Registry descriptor must name this npm package, this version and the stdio transport only.");
+}
+
 export function validateFiles(paths: string[]): void {
   const required = ["package.json", "dist/cli.js", "README.md", "LICENSE", "CONTRIBUTING.md", "assets/demo.gif", "assets/tronm-logo.svg"];
   if (!paths.length || new Set(paths).size !== paths.length) throw new Error("Empty or duplicate package paths.");
@@ -33,6 +45,7 @@ if (import.meta.main) {
   const tag = process.env["RELEASE_TAG"];
   if (release && !tag) throw new Error("RELEASE_TAG is required for publication checks.");
   validateManifest(manifest, release ? tag : undefined);
+  validateRegistry(manifest, JSON.parse(readFileSync(resolve(root, "server.json"), "utf8")) as Record<string, unknown>);
   const packed = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8", maxBuffer: 2 * 1024 * 1024 })) as { files: { path: string }[]; size: number; unpackedSize: number }[];
   const pack = packed[0];
   if (!pack || packed.length !== 1 || pack.size > 2 * 1024 * 1024 || pack.unpackedSize > 4 * 1024 * 1024) throw new Error("Unexpected or oversized tarball.");

@@ -299,7 +299,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.13.0");
+    expect(run(["--version"]).stdout.trim()).toBe("0.13.1");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -380,7 +380,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.13.0 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.13.1 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");

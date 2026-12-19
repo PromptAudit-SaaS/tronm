@@ -7,6 +7,7 @@
 import { cp, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateRegistry } from "./release-policy";
 
 const pkg = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const target = process.argv[2];
@@ -20,7 +21,7 @@ if (inside(monorepo, await realpath(out))) throw new Error("The target must lie 
 if ((await readdir(out)).length) throw new Error("The target directory is not empty.");
 
 // Everything the public repository holds. AGENTS.md stays behind: it is this monorepo's working file.
-const COPY = ["src", "assets", "scripts", "templates", "README.md", "LICENSE", "CONTRIBUTING.md", "RELEASE.md", "package.json", "tsconfig.json", "glama.json"];
+const COPY = ["src", "assets", "scripts", "templates", "README.md", "LICENSE", "CONTRIBUTING.md", "RELEASE.md", "package.json", "tsconfig.json", "glama.json", "server.json"];
 for (const name of COPY) await cp(join(pkg, name), join(out, name), { recursive: true, errorOnExist: true, force: false });
 
 // The CI template and the feedback forms go where GitHub looks for them.
@@ -31,6 +32,9 @@ await writeFile(join(out, ".github", "workflows", "ci.yml"), ci.slice(1).join("\
 const publish = (await readFile(join(pkg, "templates", "publish.yml"), "utf8")).split("\n");
 if (!publish[0]?.startsWith("# Template")) throw new Error("templates/publish.yml must start with its template note.");
 await writeFile(join(out, ".github", "workflows", "publish.yml"), publish.slice(1).join("\n"));
+const registry = (await readFile(join(pkg, "templates", "publish-registry.yml"), "utf8")).split("\n");
+if (!registry[0]?.startsWith("# Template")) throw new Error("templates/publish-registry.yml must start with its template note.");
+await writeFile(join(out, ".github", "workflows", "publish-registry.yml"), registry.slice(1).join("\n"));
 await mkdir(join(out, ".github", "ISSUE_TEMPLATE"), { recursive: true });
 for (const name of (await readdir(join(pkg, "templates"))).filter(n => n.startsWith("issue-") && n.endsWith(".md")))
   await cp(join(pkg, "templates", name), join(out, ".github", "ISSUE_TEMPLATE", name.replace(/^issue-/, "")));
@@ -53,6 +57,7 @@ for (const file of files.filter(f => /\.(?:ts|mjs|js)$/.test(f))) {
 const manifest = JSON.parse(await readFile(join(out, "package.json"), "utf8")) as Record<string, unknown>;
 if (manifest["private"] !== true) problems.push("package.json is no longer private: publication needs its own approval, not this script.");
 if (manifest["dependencies"] && Object.keys(manifest["dependencies"] as object).length) problems.push("package.json declares runtime dependencies.");
+try { validateRegistry(manifest, JSON.parse(await readFile(join(out, "server.json"), "utf8")) as Record<string, unknown>); } catch (e) { problems.push(`server.json: ${(e as Error).message}`); }
 const readme = await readFile(join(out, "README.md"), "utf8");
 for (const m of readme.matchAll(/(?:src|href)="([^"#:]+)"|\]\((?!https?:|#|mailto:)([^)\s]+)\)/g)) {
   const link = (m[1] ?? m[2] ?? "").split("#")[0] ?? "";

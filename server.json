@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.PromptAudit-SaaS/tronm",
+  "title": "TRONM",
+  "description": "Local intent-reading checks, project memory and SHA-256 step receipts for human-AI work.",
+  "version": "0.13.1",
+  "repository": {
+    "url": "https://github.com/PromptAudit-SaaS/tronm",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/PromptAudit-SaaS/tronm#readme",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@promptaudit/tronm",
+      "version": "0.13.1",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -25,7 +25,7 @@ import { architectRequest, assembleBuildOrder, parseDraft } from "./architect";
 import { composeBrief } from "./communication";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.13.0";
+export const VERSION = "0.13.1";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work

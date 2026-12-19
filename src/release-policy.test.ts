@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { validateFiles, validateManifest } from "../scripts/release-policy";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { validateFiles, validateManifest, validateRegistry } from "../scripts/release-policy";
 
 const manifest = { name: "@promptaudit/tronm", license: "MIT", version: "0.12.0", private: true };
 const files = ["package.json", "dist/cli.js", "README.md", "LICENSE", "CONTRIBUTING.md", "assets/demo.gif", "assets/tronm-logo.svg"];
@@ -23,4 +26,20 @@ test("package inspection refuses private code, unexpected dist files and travers
 });
 test("a package without the executable or licence cannot pass", () => {
   for (const missing of ["dist/cli.js", "LICENSE"]) expect(() => validateFiles(files.filter(path => path !== missing))).toThrow("Missing");
+});
+const marked = { ...manifest, mcpName: "io.github.PromptAudit-SaaS/tronm" };
+const descriptor = { name: "io.github.PromptAudit-SaaS/tronm", version: "0.12.0", packages: [{ registryType: "npm", identifier: "@promptaudit/tronm", version: "0.12.0", transport: { type: "stdio" } }] };
+test("the Registry descriptor must name this package, this version and carry the ownership marker", () => {
+  expect(() => validateRegistry(marked, descriptor)).not.toThrow();
+  expect(() => validateRegistry(manifest, descriptor)).toThrow("mcpName");
+  expect(() => validateRegistry(marked, { ...descriptor, version: "0.12.1" })).toThrow("differs");
+  expect(() => validateRegistry(marked, { ...descriptor, name: "io.github.someone-else/tronm" })).toThrow("differs");
+  expect(() => validateRegistry(marked, { ...descriptor, packages: [{ ...descriptor.packages[0], version: "0.11.0" }] })).toThrow("npm package");
+  expect(() => validateRegistry(marked, { ...descriptor, packages: [{ ...descriptor.packages[0], transport: { type: "streamable-http" } }] })).toThrow("npm package");
+  expect(() => validateRegistry(marked, { ...descriptor, packages: [] })).toThrow("npm package");
+});
+test("the checked-in descriptor and manifest agree", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const read = (name: string) => JSON.parse(readFileSync(join(root, name), "utf8")) as Record<string, unknown>;
+  expect(() => validateRegistry(read("package.json"), read("server.json"))).not.toThrow();
 });

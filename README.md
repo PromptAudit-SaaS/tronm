@@ -9,9 +9,11 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask`.
 
-> **Status: open-source preview 0.13.0, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.0, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: release candidate 0.13.1, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.0, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
 0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
+
+0.13.1 changes no behaviour: it adds the `mcpName` ownership marker to the package manifest and a [`server.json`](server.json) descriptor, both required for a listing in the official MCP Registry. npm publication of 0.13.1 and the Registry submission are pending; until both are read back, npm serves 0.13.0 and TRONM is not listed in the Registry.
 
 ## See it in 20 seconds
 
@@ -19,10 +21,10 @@ MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent any
 
 A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
 
-The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.13.0, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
+The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.13.1, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
 
 ```text
-# TRONM 0.13.0, built from source. `tronm` stands for `node dist/cli.js`.
+# TRONM 0.13.1, built from source. `tronm` stands for `node dist/cli.js`.
 # Fictional three-file project. Complete output of both commands (stdout, then stderr).
 
 $ cat words.txt
@@ -35,14 +37,14 @@ Bound. Keep this snapshot outside the project and pass it back after the work. N
 
 $ tronm witness reply.md --dir . --contract ../snapshot.json --words words.txt
 🔴 TRONM · Work contract held · Revise
-TRONM step receipt [v7] · 0.13.0 · 2026-12-19T03:07:01Z
+TRONM step receipt [v7] · 0.13.1 · 2026-12-19T04:46:13Z
 Status: Address contract hold reasons · task content not reviewed · Reply and check data bound.
 Reply: 4ef5bde18751 · 36 characters
 Word check: no finding
 Project memory: not present
 Task words: adcf4bd83ea1 · 67 characters · 1 limiting statement(s)
-Work contract: 29cac6e748dd · snapshot 48137dfea362 · held · 1 hold reason(s)
-Code: d3a07a38991c845b
+Work contract: 29cac6e748dd · snapshot 007c6c40718c · held · 1 hold reason(s)
+Code: 7a3221c42cf440fd
 Evidence: Records the local word-check result and binds this reply and the named file snapshots with SHA-256. Scope: wording and text/file matching; factual review is separate. Task limit: only a name match against the passed words; drift without a new name written with an inner capital is not found. The contract result comes from re-reading the files named in the contract at that moment; unnamed files are not covered and no write was blocked. Check it yourself: tronm witness <file with reply and receipt> --verify
 ✕ Work contract held · Revise: 1 hold reason(s) in the named contract files need attention.
 Name match against the limiting statement ran. It sees names written with an inner capital only, not topics.

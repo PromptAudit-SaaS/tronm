@@ -1,47 +1,19 @@
 {
   "name": "@promptaudit/tronm",
-  "version": "0.13.0",
+  "version": "0.13.1",
+  "mcpName": "io.github.PromptAudit-SaaS/tronm",
   "private": false,
   "description": "Helps an AI understand what a person means: intent reading with literal quote checks, answer review, project memory and research briefs. Local-first, zero dependencies.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/PromptAudit-SaaS/tronm#readme",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/PromptAudit-SaaS/tronm.git"
-  },
-  "bugs": {
-    "url": "https://github.com/PromptAudit-SaaS/tronm/issues"
-  },
-  "keywords": [
-    "mcp",
-    "model-context-protocol",
-    "craft-coding",
-    "vibe-coding",
-    "ai-agents",
-    "claude-desktop",
-    "work-contracts",
-    "project-memory",
-    "local-first",
-    "zero-dependency"
-  ],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "engines": {
-    "node": ">=22"
-  },
-  "bin": {
-    "tronm": "./dist/cli.js"
-  },
-  "files": [
-    "dist",
-    "assets",
-    "README.md",
-    "LICENSE",
-    "CONTRIBUTING.md"
-  ],
+  "repository": { "type": "git", "url": "https://github.com/PromptAudit-SaaS/tronm.git" },
+  "bugs": { "url": "https://github.com/PromptAudit-SaaS/tronm/issues" },
+  "keywords": ["mcp", "model-context-protocol", "craft-coding", "vibe-coding", "ai-agents", "claude-desktop", "work-contracts", "project-memory", "local-first", "zero-dependency"],
+  "publishConfig": { "access": "public", "provenance": true },
+  "engines": { "node": ">=22" },
+  "bin": { "tronm": "./dist/cli.js" },
+  "files": ["dist", "assets", "README.md", "LICENSE", "CONTRIBUTING.md"],
   "scripts": {
     "build": "bun build src/cli.ts --outfile dist/cli.js --target node --format esm",
     "test": "bun test src",
