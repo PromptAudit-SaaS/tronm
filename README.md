@@ -2,6 +2,10 @@
 
 # TRONM
 
+[![GitHub stars](https://img.shields.io/github/stars/PromptAudit-SaaS/tronm?style=flat&label=GitHub%20stars)](https://github.com/PromptAudit-SaaS/tronm)
+
+[Watch the local example](#see-it-in-20-seconds) · [Source and feedback](https://github.com/PromptAudit-SaaS/tronm/issues)
+
 **Say it in your own words. TRONM helps the AI understand what you mean — and keeps the work honest afterwards.**
 **From Vibe Coding to Craft Coding:** keep the speed of AI-assisted building, without letting prompt drift or silent rewrites break your project.
 
@@ -677,3 +681,11 @@ Validation of the colour extension: 173 package tests and the strict package typ
 ### Step-guidance validation
 
 187 package tests and the strict package typecheck passed. New regressions cover invented and omitted declared requirements, changed words, skip/replay refusal, retry after a failed condition, fresh earlier-condition checks, missing/linked files, unexecuted runtime declarations, caller mutation, expiry, client/project separation, concurrent assessment and bounded registries. The built Node CLI and MCP tool interface were exercised locally. A two-step guide was bound before documentation work in the source project and returned next-step then declared-file-steps-passed; that result covers two literal file conditions, not executed tests or model quality. No new page was introduced and no new screen behaviour was claimed. Autonomous development, host-wide enforcement and comparative answer quality remain unmeasured.
+
+## Support and feedback
+
+If TRONM is useful to you, consider [starring the repository](https://github.com/PromptAudit-SaaS/tronm) as a bookmark or a sign of support. No star is required to use the MIT-licensed tool.
+
+Reproducible examples and honest feedback are welcome: [open an issue](https://github.com/PromptAudit-SaaS/tronm/issues) with fictional inputs, the version used, expected behaviour and actual output. Do not include real secrets or personal data. A download is a package retrieval, not evidence of a unique user or a successful run.
+
+Directory: [Glama server listing](https://glama.ai/mcp/servers/PromptAudit-SaaS/tronm). A directory listing is not certification or a guarantee of client compatibility.
