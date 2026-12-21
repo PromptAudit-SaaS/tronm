@@ -186,6 +186,8 @@ describe("local page", () => {
       const data = JSON.parse((await post(p, working.token, "/api/work", { words, reading, reply: null, confirmed: true })).text);
       expect(data.answer).toContain("A cat named Mio");
       expect(data.requests).toBe(2);
+      expect(data.fastRequests).toBe(0);
+      expect(data.usage).toEqual([]);
       expect(data.memoryUsed).toBe(false);
       expect(data.review.unclassifiedAbsolutes).toHaveLength(1);
       expect(data.delivery.status).toBe("hold");

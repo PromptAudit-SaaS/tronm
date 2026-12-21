@@ -5,8 +5,8 @@ import { anchorText, checkDrift, type Drift, type Lang } from "./steer";
 
 export const WORK_INSTRUCTIONS = "You are the working AI. Carry out the order in the user message and follow the rules it states. The person's original words in it take precedence over the reading. Answer in the person's language. Do not present an assumption as a fact, and say what you did not check.";
 
-/** One request to the model. `json` asks for a JSON object (reading, review); the work answer is free text. */
-export type Ask = (system: string, user: string, json: boolean) => Promise<string>;
+/** One request to the model. `json` asks for a JSON object (reading, review); the work answer is free text. `fast` marks a reading or review, which may go to the configured fast model; the work answer never does. */
+export type Ask = (system: string, user: string, json: boolean, fast?: boolean) => Promise<string>;
 export interface ConductOptions { memory: Memory | null; date: string; lang: Lang; revise?: boolean; /** The person's own unchanged words; with them the name match against their limiting statement runs on the answer. */ words?: string }
 export interface Conducted {
   answer: string;
@@ -28,15 +28,15 @@ export async function conduct(order: string, ask: Ask, options: ConductOptions):
   const review = async (answer: string): Promise<{ review: Review | null; note: string }> => {
     try {
       const request = reviewRequest(order, answer);
-      return { review: buildReview(parseReview(await ask(request.system, request.user, true)), request.answer), note: "" };
+      return { review: buildReview(parseReview(await ask(request.system, request.user, true, true)), request.answer), note: "" };
     } catch (error) { return { review: null, note: message(error) }; }
   };
-  let answer = (await ask(system, order, false)).trim();
+  let answer = (await ask(system, order, false, false)).trim();
   let firstAnswer: string | null = null;
   let reviewed = await review(answer);
   if (options.revise === true && reviewed.review?.followUp) {
     firstAnswer = answer;
-    answer = (await ask(system, `${order}\n\n---\nYOUR PREVIOUS ANSWER\n${answer}\n\n---\n${reviewed.review.followUp}`, false)).trim();
+    answer = (await ask(system, `${order}\n\n---\nYOUR PREVIOUS ANSWER\n${answer}\n\n---\n${reviewed.review.followUp}`, false, false)).trim();
     reviewed = await review(answer);
   }
   let drift: Drift | null = null;

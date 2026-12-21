@@ -9,13 +9,15 @@ import { assembleIntentBrief, buildUnderstanding, intentRequest, parseReading, r
 import { VERDICT_TEXT, absoluteSentences, effectSentences, buildReview, parseReview, reviewRequest, type Review } from "./review";
 import { KINDS, MEMORY_FILE, addEntry, closeOpen, emptyMemory, findMemoryDirectory, memoryBrief, readMemory, serializeMemory, writeMemory, type Kind } from "./memory";
 import { DEPTHS, lawBrief, researchBrief, type Depth } from "./briefs";
-import { askModel, providerFromEnv } from "./provider";
+import { askModel, providerFromEnv, usageLine, type Usage } from "./provider";
 import { DRIFT_TEXT, LANGS, anchorText, checkDrift, type Drift, type Lang } from "./steer";
 import { RULE_FILES, inspect, planRuleFile, ruleBlock, writeRuleFile } from "./guard";
 import { AnswerGates } from "./answer-gate";
 import { Guides, guideRequest } from "./guide";
 import { Checkpoints } from "./checkpoint";
 import { CONTEXT_BOUNDARY, CONTEXT_LIMITS, SKIP_TEXT, contextOrder, suggestContext } from "./context";
+import { findSymbols, SYMBOL_BOUNDARY } from "./symbol";
+import { SKELETON_BOUNDARY, SKELETON_LIMITS, readSkeleton, skeletonText } from "./skeleton";
 import { assessContract, bindContract, blockerText } from "./contract";
 import { issueWitness, parseWitness, receiptSignal, renderSignal, renderWitness, verificationSignal, verifyWitness } from "./witness";
 import { conduct, type Ask } from "./run";
@@ -27,7 +29,7 @@ import { composeBrief } from "./communication";
 import { HANDOVER_FILE, automaticStart, readHandover, serializeHandover, writeHandover } from "./resume";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.14.0";
+export const VERSION = "0.15.0";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work
@@ -75,6 +77,12 @@ Check
                                        their path (${MEMORY_FILE} first when present): at most ${CONTEXT_LIMITS.files} files and ${CONTEXT_LIMITS.total} bytes in total, with
                                        size and SHA-256, never contents. After you confirm in the terminal it prints the context
                                        order for your AI; --auto accepts the list without that question. Lists no directory.
+  tronm symbol <name> --dir <d> [--json]
+  tronm skeleton <path> --dir <d> [--json]
+                                       What does this file declare? Prints the declaration lines of one TypeScript or JavaScript
+                                       file (functions, classes, interfaces, types) with line numbers, without bodies, initialisers,
+                                       comments or string contents: at most ${SKELETON_LIMITS.entries} entries and ${SKELETON_LIMITS.total} bytes. A textual outline, not a
+                                       parser; exit 2 when it is partial. Lists no directory, writes nothing.
   tronm contract <contract.json> --dir <d> --bind
                                        BEFORE edits: record which files may change and which must stay, with their hashes.
                                        Prints a snapshot to keep (for example > /tmp/contract.snapshot.json); nothing is written.
@@ -195,12 +203,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 const limit = (positional: string[], max: number) => { if (positional.length > max) throw new Error("Too many arguments."); };
 type Args = ReturnType<typeof parseArgs>;
 
-async function modelReply(args: Args, system: string, user: string): Promise<string> {
+/** `fast` marks a reading or review: it goes to TRONM_FAST_MODEL when that is set, otherwise to TRONM_MODEL like everything else. */
+async function modelReply(args: Args, system: string, user: string, fast = false): Promise<string> {
   const file = args.values.get("--reply");
   if (file !== undefined && args.flags.has("--ask")) throw new Error("Use either --reply or --ask.");
   if (file !== undefined) return readFileArg(file);
-  note("Sending your text once to the model set in TRONM_API_URL …");
-  return askModel(providerFromEnv(env), system, user);
+  const provider = providerFromEnv(env);
+  note(fast && provider.fastModel ? "Sending your text once to the fast model (TRONM_FAST_MODEL) at TRONM_API_URL …" : "Sending your text once to the model set in TRONM_API_URL …");
+  return askModel(provider, system, user, fetch, { fast });
 }
 
 /** Shows the reading, collects the one answer and the confirmation, and builds the order. With `mustConfirm` an unconfirmed reading stops here. */
@@ -240,7 +250,7 @@ async function intent(args: Args) {
     note("\nNothing was sent. Paste the text above into any AI, save its reply to a file and run:\n  tronm intent <your words file> --reply <reply file>\nOr let TRONM ask your own model: tronm intent <file> --ask");
     return;
   }
-  const { understanding, reply, confirmed, brief } = await settle(args, request.words, await modelReply(args, request.system, request.user), false);
+  const { understanding, reply, confirmed, brief } = await settle(args, request.words, await modelReply(args, request.system, request.user, true), false);
   stdout.write(args.flags.has("--json") ? `${JSON.stringify({ words: request.words, understanding, reply, confirmed, brief }, null, 2)}\n` : `${brief}\n`);
 }
 
@@ -283,7 +293,7 @@ async function check(args: Args) {
     note("For the full review paste the text above into an independent AI and run again with --reply <file>, or use --ask.");
     return;
   }
-  const review = buildReview(parseReview(await modelReply(args, request.system, request.user)), request.answer);
+  const review = buildReview(parseReview(await modelReply(args, request.system, request.user, true)), request.answer);
   if (args.flags.has("--json")) { stdout.write(`${JSON.stringify(review, null, 2)}\n`); return; }
   reviewNotes(review);
   if (review.followUp) stdout.write(`${review.followUp}\n`); else note("No follow-up needed from this review.");
@@ -411,14 +421,18 @@ async function run(args: Args) {
   const memory = await readMemory(await projectDirectory(args));
   const request = intentRequest(await input(args.positional[0]));
   let requests = 0;
-  const askOwn: Ask = (system, user, json) => {
+  let fastRequests = 0;
+  const usage: Usage[] = [];
+  const askOwn: Ask = (system, user, json, fast = false) => {
     requests++;
-    note(`Request ${requests} to the model set in TRONM_API_URL …`);
-    return askModel(provider, system, user, fetch, { json });
+    const second = fast && provider.fastModel !== undefined;
+    if (second) fastRequests++;
+    note(second ? `Request ${requests} to the fast model (TRONM_FAST_MODEL) at TRONM_API_URL …` : `Request ${requests} to the model set in TRONM_API_URL …`);
+    return askModel(provider, system, user, fetch, { json, fast, onUsage: reported => { usage.push(reported); } });
   };
-  const settled = await settle(args, request.words, await askOwn(request.system, request.user, true), true);
+  const settled = await settle(args, request.words, await askOwn(request.system, request.user, true, true), true);
   const result = await conduct(settled.brief, askOwn, { memory, date: today(), lang, revise, words: request.words });
-  if (args.flags.has("--json")) { stdout.write(`${JSON.stringify({ words: request.words, order: settled.brief, ...result, memoryUsed: memory !== null, requests }, null, 2)}\n`); if (result.delivery.status === "hold") process.exitCode = 2; return; }
+  if (args.flags.has("--json")) { stdout.write(`${JSON.stringify({ words: request.words, order: settled.brief, ...result, memoryUsed: memory !== null, requests, fastRequests, usage }, null, 2)}\n`); if (result.delivery.status === "hold") process.exitCode = 2; return; }
   note(memory ? `\n${MEMORY_FILE} was given to the working AI as the working agreement.` : `\nNo ${MEMORY_FILE} here: the working AI got the order only.`);
   if (result.firstAnswer !== null) note("The first answer was sent back once with the review's points. What follows refers to the second answer.");
   if (result.review) {
@@ -428,7 +442,9 @@ async function run(args: Args) {
   // The review already lists absolute wording; the word check adds only its other findings.
   const listed = result.review?.unclassifiedEffects ?? [];
   if (result.drift) driftNotes(result.review ? { ...result.drift, findings: result.drift.findings.filter(f => f.kind !== "absolute" && !(f.kind === "effect" && listed.includes(f.quote))) } : result.drift);
-  note(`${requests} request(s) were sent to your model. Nothing was checked against the real world; read the answer before you rely on it.\n`);
+  note(`${requests} request(s) were sent to your model.${provider.fastModel ? ` ${fastRequests} of them (reading and review) went to the fast model, the work to the main model.` : ""} Nothing was checked against the real world; read the answer before you rely on it.`);
+  const reported = usageLine(usage, requests);
+  note(reported ? `${reported}\n` : "");
   if (result.delivery.status === "hold") {
     note(`TRONM held the draft: ${result.delivery.blockers.join(" ")} Use --json to inspect the preserved draft and findings.`);
     process.exitCode = 2;
@@ -643,6 +659,33 @@ async function context(args: Args) {
   note(`\nNothing was sent or written${auto ? " (automatic: accepted without the confirmation question)" : ""}. ${CONTEXT_BOUNDARY}\nFor a task or work contract, the same names as contextFiles: ${JSON.stringify(proposal.contextFiles)}`);
 }
 
+/** Outline of one named file: what it declares, without bodies. Reads that file only; lists no directory. */
+async function skeleton(args: Args) {
+  limit(args.positional, 1);
+  const path = args.positional[0];
+  if (!path || !args.values.has("--dir")) throw new Error("Use skeleton <path> --dir <d>. The path is relative to the project directory, which is never guessed.");
+  const found = await readSkeleton(await projectDirectory(args), path);
+  if (args.flags.has("--json")) stdout.write(`${JSON.stringify(found, null, 2)}\n`);
+  else if (found.entries.length) stdout.write(`${skeletonText(found)}\n`);
+  note(`\n${found.file.path} · ${found.file.bytes} bytes · ${found.lines} lines · sha256 ${found.file.sha256.slice(0, 12)} · outline ${found.entries.length} declaration(s), ${found.outlineBytes} bytes`);
+  for (const text of found.notes) note(`Partial: ${text}`);
+  note(`Nothing was sent or written. ${SKELETON_BOUNDARY}`);
+  if (!found.complete) process.exitCode = 2;
+}
+
+async function symbolSearch(args: Args) {
+  limit(args.positional, 1);
+  const name = args.positional[0];
+  if (!name || !args.values.has("--dir")) throw new Error("Use symbol <name> --dir <d>. The project directory is never guessed.");
+  const found = await findSymbols(await projectDirectory(args), name);
+  if (args.flags.has("--json")) stdout.write(`${JSON.stringify(found, null, 2)}\n`);
+  else stdout.write(found.matches.map(m => `${m.path}:${m.line}  ${m.kind} ${m.name}  sha256 ${m.sha256.slice(0, 12)}`).join("\n") + "\n");
+  note(`${found.scannedFiles} files · ${found.scannedBytes} bytes · ${found.matches.length} matches`);
+  for (const text of found.notes) note(`Partial: ${text}`);
+  note(SYMBOL_BOUNDARY);
+  if (!found.complete) process.exitCode = 2;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   let command = args.positional.shift();
@@ -717,6 +760,8 @@ async function main() {
     }
   }
   else if (command === "context") await context(args);
+  else if (command === "symbol") await symbolSearch(args);
+  else if (command === "skeleton") await skeleton(args);
   else if (command === "order") await order(args);
   else if (command === "architect") await architect(args);
   else if (command === "handover") await handover(args);

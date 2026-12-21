@@ -8,6 +8,7 @@ import { cp, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateRegistry } from "./release-policy";
+import { maskSource } from "../src/skeleton";
 
 const pkg = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const target = process.argv[2];
@@ -47,7 +48,10 @@ await walk(out);
 const problems: string[] = [];
 for (const file of files.filter(f => /\.(?:ts|mjs|js)$/.test(f))) {
   const text = await readFile(file, "utf8");
+  const code = maskSource(text).code;
   for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g)) {
+    // Ignore import-like fixture text inside strings and comments, not actual imports.
+    if (!/^(?:from|import)\b/.test(code.slice(m.index))) continue;
     const spec = m[1] ?? "";
     if (spec.startsWith("node:") || spec === "bun:test" || spec === "bun") continue;
     if (!spec.startsWith(".")) problems.push(`${relative(out, file)}: imports the package "${spec}"`);

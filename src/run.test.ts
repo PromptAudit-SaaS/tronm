@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { conduct, WORK_INSTRUCTIONS } from "./run";
+import { REVIEW_INSTRUCTIONS } from "./review";
+import { intentRequest } from "./intent";
 import { addEntry, emptyMemory } from "./memory";
 
 const order = "Compare three note apps. Do not recommend one.";
@@ -93,6 +95,38 @@ describe("direct mode and the person's own words", () => {
     const blind = await conduct(order, script([answer, review([])]).ask, { memory: null, date: "2026-01-01", lang: "en" });
     expect(blind.drift?.scope).toBe("not-given");
     expect(blind.delivery.status).toBe("draft");
+  });
+});
+
+describe("model tiers and request layout", () => {
+  /** Records the fast mark and the texts of every request. */
+  function recorder(replies: string[]) {
+    const calls: Array<{ system: string; user: string; fast: boolean | undefined }> = [];
+    const ask = async (system: string, user: string, _json: boolean, fast?: boolean) => { calls.push({ system, user, fast }); return replies.shift() ?? "{}"; };
+    return { calls, ask };
+  }
+  test("reviews are marked for the fast model, work answers never, also in the revise round", async () => {
+    const model = recorder(["I recommend Alpha.", review([deviation]), "Alpha, Beta and Gamma differ in sync.", review([])]);
+    await conduct(order, model.ask, { memory: null, date: "2026-01-01", lang: "en", revise: true });
+    expect(model.calls.map(call => call.fast)).toEqual([false, true, false, true]);
+  });
+  test("the unchanging text leads every request and the changing text follows it", async () => {
+    const memory = addEntry(emptyMemory(), "decision", "Pickup only, no delivery", "2026-01-01");
+    const model = recorder(["I recommend Alpha.", review([deviation]), "Alpha, Beta and Gamma differ in sync.", review([])]);
+    await conduct(order, model.ask, { memory, date: "2026-01-02", lang: "en", revise: true });
+    const [work, firstReview, rework, secondReview] = model.calls;
+    // Work: identical system text in both rounds; the second user text starts with the whole first one.
+    expect(rework?.system).toBe(work?.system ?? "");
+    expect(rework?.user.startsWith(`${work?.user}\n`)).toBe(true);
+    // Review: fixed instructions, then the order, then the answer as the last and only changing part.
+    expect(firstReview?.system).toBe(REVIEW_INSTRUCTIONS);
+    expect(secondReview?.system).toBe(REVIEW_INSTRUCTIONS);
+    const lead = `Review these two texts and return only the JSON object.\n<order>\n${order}\n</order>\n<answer>\n`;
+    expect(firstReview?.user.startsWith(lead)).toBe(true);
+    expect(secondReview?.user.startsWith(lead)).toBe(true);
+    // Reading: the instructions do not depend on the person's words.
+    expect(intentRequest("Make a cake page.").system).toBe(intentRequest("Write a letter to my landlord.").system);
+    expect(intentRequest("Make a cake page.").user).toContain("Make a cake page.");
   });
 });
 

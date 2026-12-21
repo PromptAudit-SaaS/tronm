@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { askModel, providerConfigured, providerFromEnv } from "./provider";
+import { askModel, providerConfigured, providerFromEnv, reportedUsage, usageLine, type Usage } from "./provider";
 
 const provider = { url: "https://example.invalid/v1/chat/completions", model: "m", key: "FICTIONAL-KEY" };
 const reply = (content: unknown, status = 200) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
@@ -52,5 +52,49 @@ describe("own model connection", () => {
     await expect(askModel(provider, "s", "u", refused)).rejects.toThrow("no text");
     const down = (async () => { throw new Error("connect ECONNREFUSED 10.0.0.1 FICTIONAL-KEY"); }) as unknown as typeof fetch;
     await expect(askModel(provider, "s", "u", down)).rejects.toThrow("could not be reached");
+  });
+});
+
+describe("fast model (TRONM_FAST_MODEL)", () => {
+  const base = { TRONM_API_URL: "http://localhost:11434/v1", TRONM_MODEL: "big" };
+  const models = async (given: Parameters<typeof askModel>[0], fast: boolean | undefined) => {
+    const sent: string[] = [];
+    const fake = (async (_url: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body)).model); return reply("ok"); }) as unknown as typeof fetch;
+    await askModel(given, "s", "u", fake, fast === undefined ? {} : { fast });
+    return sent;
+  };
+  test("unset, empty or the same name as the main model configures no second model", () => {
+    for (const value of [undefined, "", "   ", "big", " big "]) expect(providerFromEnv({ ...base, TRONM_FAST_MODEL: value }).fastModel).toBeUndefined();
+    expect(providerFromEnv({ ...base, TRONM_FAST_MODEL: " small " })).toEqual({ url: "http://localhost:11434/v1/chat/completions", model: "big", key: "", fastModel: "small" });
+  });
+  test("only a request marked fast names the second model; the endpoint and the key stay the same", async () => {
+    const tiered = providerFromEnv({ ...base, TRONM_FAST_MODEL: "small" });
+    expect(await models(tiered, true)).toEqual(["small"]);
+    expect(await models(tiered, false)).toEqual(["big"]);
+    expect(await models(tiered, undefined)).toEqual(["big"]);
+    expect(await models(providerFromEnv(base), true)).toEqual(["big"]);
+  });
+});
+
+describe("token figures reported by the provider", () => {
+  test("read as sent, with the cache figure only when it is a plausible count", () => {
+    expect(reportedUsage({ usage: { prompt_tokens: 1200, completion_tokens: 80, prompt_tokens_details: { cached_tokens: 1024 } } }, "m")).toEqual({ model: "m", prompt: 1200, completion: 80, cached: 1024 });
+    expect(reportedUsage({ usage: { prompt_tokens: 1200, completion_tokens: 80 } }, "m")).toEqual({ model: "m", prompt: 1200, completion: 80, cached: null });
+    expect(reportedUsage({ usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 11 } } }, "m")?.cached).toBeNull();
+    for (const bad of [{}, null, { usage: null }, { usage: "many" }, { usage: { prompt_tokens: -1, completion_tokens: 2 } }, { usage: { prompt_tokens: 1.5, completion_tokens: 2 } }, { usage: { prompt_tokens: "9", completion_tokens: 2 } }, { usage: { prompt_tokens: 9 } }]) expect(reportedUsage(bad, "m")).toBeNull();
+  });
+  test("askModel passes the figures on with the model that was asked, and stays silent when none were sent", async () => {
+    const seen: Usage[] = [];
+    const withUsage = (async () => new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: 7, completion_tokens: 3 } }))) as unknown as typeof fetch;
+    await askModel({ ...provider, fastModel: "small" }, "s", "u", withUsage, { fast: true, onUsage: usage => { seen.push(usage); } });
+    await askModel(provider, "s", "u", (async () => reply("ok")) as unknown as typeof fetch, { onUsage: usage => { seen.push(usage); } });
+    expect(seen).toEqual([{ model: "small", prompt: 7, completion: 3, cached: null }]);
+  });
+  test("the line for people adds up what was reported and says when no cache figure came", () => {
+    expect(usageLine([], 3)).toBe("");
+    const line = usageLine([{ model: "a", prompt: 100, completion: 10, cached: 40 }, { model: "b", prompt: 50, completion: 5, cached: null }], 3);
+    expect(line).toContain("for 2 of 3 request(s): 150 prompt (40 of them reported as read from its cache), 15 completion");
+    expect(line).toContain("TRONM did not count them itself");
+    expect(usageLine([{ model: "a", prompt: 100, completion: 10, cached: null }], 1)).toContain("(no cache figure reported)");
   });
 });

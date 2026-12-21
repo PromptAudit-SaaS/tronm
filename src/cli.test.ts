@@ -168,19 +168,19 @@ describe("built CLI: understand, check, remember", () => {
     expect(refused.stderr).toContain("Add --ask");
     expect(run(["run", "--ask"], words).stderr).toContain("TRONM_API_URL");
     expect(run(["init", "direct"]).status).toBe(1);
-    const bodies: Array<{ messages: Array<{ content: string }>; response_format?: unknown }> = [];
+    const bodies: Array<{ model: string; messages: Array<{ content: string }>; response_format?: unknown }> = [];
     const answers = [reading(), "Hier ist ein Plan für dein Drachenspiel.", JSON.stringify({ claims: [], missing: [] })];
     const server = createServer((req, res) => {
       let raw = "";
       req.on("data", chunk => { raw += chunk; });
-      req.on("end", () => { bodies.push(JSON.parse(raw)); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ choices: [{ message: { content: answers[bodies.length - 1] } }] })); });
+      req.on("end", () => { bodies.push(JSON.parse(raw)); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ choices: [{ message: { content: answers[bodies.length - 1] } }], usage: { prompt_tokens: 100, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 40 } } })); });
     });
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", () => resolve()));
     const address = server.address();
     const port = address && typeof address === "object" ? address.port : 0;
     const root = await mkdtemp(join(tmpdir(), "tronm-cli-"));
-    const direct = (args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>(resolve => {
-      const child = spawn("node", [cli, "run", "--ask", ...args], { cwd: root, env: { ...env, TRONM_API_URL: `http://127.0.0.1:${port}/v1`, TRONM_MODEL: "stub" } });
+    const direct = (args: string[], extra: Record<string, string> = {}) => new Promise<{ status: number | null; stdout: string; stderr: string }>(resolve => {
+      const child = spawn("node", [cli, "run", "--ask", ...args], { cwd: root, env: { ...env, TRONM_API_URL: `http://127.0.0.1:${port}/v1`, TRONM_MODEL: "stub", ...extra } });
       let stdout = "";
       let stderr = "";
       child.stdout.on("data", chunk => { stdout += chunk; });
@@ -204,6 +204,24 @@ describe("built CLI: understand, check, remember", () => {
       expect(bodies[1]?.messages[1]?.content).not.toContain("Mit 3 Leveln. («");
       expect(bodies[1]?.response_format).toBeUndefined();
       expect(bodies[2]?.response_format).toEqual({ type: "json_object" });
+      // One model: every request names it, and the provider's own token figures are passed on, not counted.
+      expect(bodies.map(body => body.model)).toEqual(["stub", "stub", "stub"]);
+      expect(done.stderr).not.toContain("fast model");
+      expect(done.stderr).toContain("Tokens as reported by your provider for 3 of 3 request(s): 300 prompt (120 of them reported as read from its cache), 30 completion.");
+      // A second model name: reading and review go to it, the work stays on the main model; same endpoint, same number of requests.
+      bodies.length = 0;
+      const tiered = await direct(["--yes"], { TRONM_FAST_MODEL: "small" });
+      expect(tiered.status).toBe(0);
+      expect(tiered.stdout).toBe(done.stdout);
+      expect(bodies.map(body => body.model)).toEqual(["small", "stub", "small"]);
+      expect(tiered.stderr).toContain("Request 1 to the fast model (TRONM_FAST_MODEL)");
+      expect(tiered.stderr).toContain("Request 2 to the model set in TRONM_API_URL");
+      expect(tiered.stderr).toContain("3 request(s) were sent to your model. 2 of them (reading and review) went to the fast model, the work to the main model.");
+      bodies.length = 0;
+      const counted = JSON.parse((await direct(["--yes", "--json"], { TRONM_FAST_MODEL: "small" })).stdout);
+      expect(counted.requests).toBe(3);
+      expect(counted.fastRequests).toBe(2);
+      expect(counted.usage.map((entry: { model: string }) => entry.model)).toEqual(["small", "stub", "small"]);
     } finally { server.close(); await rm(root, { recursive: true, force: true }); }
   });
   test("order: five statements become an order without any AI; missing essentials produce nothing", async () => {
@@ -362,7 +380,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.14.0");
+    expect(run(["--version"]).stdout.trim()).toBe("0.15.0");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -443,7 +461,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.14.0 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.15.0 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");
@@ -568,6 +586,27 @@ test("built CLI linked contract holds omitted evidence and carries supplied evid
   } finally { await rm(root, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }
 });
 
+describe("built CLI: outline of one file", () => {
+  test("prints declaration lines without bodies, needs --dir, and exits 2 on a partial outline", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-cli-skeleton-"));
+    try {
+      await writeFile(join(root, "tax.ts"), "export function tax(income: number): number {\n  return income * 0.2;\n}\n");
+      await writeFile(join(root, "broken.ts"), "export function open() {\n  if (true) {\n");
+      expect(run(["skeleton", "tax.ts"]).status).toBe(1);
+      expect(run(["skeleton", "notes.md", "--dir", root]).status).toBe(1);
+      const found = run(["skeleton", "tax.ts", "--dir", root]);
+      expect(found.status).toBe(0);
+      expect(found.stdout).toBe("1  export function tax(income: number): number { … }\n");
+      expect(found.stderr).toContain("Nothing was sent or written.");
+      const json = run(["skeleton", "tax.ts", "--dir", root, "--json"]);
+      expect(JSON.parse(json.stdout).complete).toBe(true);
+      const partial = run(["skeleton", "broken.ts", "--dir", root]);
+      expect(partial.status).toBe(2);
+      expect(partial.stderr).toContain("Partial:");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+});
+
 describe("built CLI: context proposal", () => {
   test("proposes the named files, accepts only on --auto without a terminal, and never prints contents", async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), "tronm-ctx-")));
@@ -642,4 +681,13 @@ describe("built CLI: witness finds TRONM.md without --dir", () => {
     expect(bare.stderr).toContain("project memory was not read");
     expect(bare.stdout).not.toMatch(/TRONM\.md [0-9a-f]{12}/);
   });
+});
+
+test("symbol requires a project and reports partial coverage", async () => {
+ const root=await mkdtemp(join(tmpdir(),"tronm-cli-symbol-")); try {
+ await writeFile(join(root,"a.ts"),"function Wanted() { return 'PRIVATE_BODY'; }\n");
+ expect(run(["symbol","Wanted"]).status).toBe(1);
+ const f=run(["symbol","wanted","--dir",root,"--json"]); expect(f.status).toBe(0); expect(JSON.parse(f.stdout).matches[0].name).toBe("Wanted"); expect(f.stdout).not.toContain("PRIVATE_BODY");
+ await writeFile(join(root,"broken.ts"),"function other() {\n"); expect(run(["symbol","wanted","--dir",root]).status).toBe(2);
+ } finally { await rm(root,{recursive:true,force:true}); }
 });

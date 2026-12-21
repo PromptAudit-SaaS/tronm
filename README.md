@@ -32,7 +32,7 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask` or click on the local page with your own model configured.
 
-> **Status: open-source preview, MIT licensed. Source version 0.14.0; latest published version 0.14.0.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.14.0, 21 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: open-source preview, MIT licensed. Source candidate 0.15.0 (not published); latest published version 0.14.0.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.14.0, 21 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
 0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
 
@@ -296,6 +296,18 @@ tronm intent words.txt --ask
 
 Plain `http` is accepted only for `localhost`. A key is required for anything that is not on this machine. With a hosted provider your words are processed by that provider under its terms; TRONM masks nothing.
 
+**A second, smaller model for reading and review (source only, not in the published 0.14.0).** Readings and reviews are short classification requests; the work answer is the long one. If your endpoint serves a smaller model as well, name it:
+
+```sh
+export TRONM_FAST_MODEL=<smaller model name>   # optional; same endpoint, same key
+```
+
+With it, the reading (`intent --ask`, the first request of `run`, the page) and the review (`check --ask`, the last request of `run`) go to that model, and the work answer and the build-order draft stay on `TRONM_MODEL`. Nothing else changes: same address, same number of requests, same local checks, and the confirmation step stays yours. Without the variable, or with the same name in both, every request goes to `TRONM_MODEL` as before. `run` prints which request went where.
+
+What this does not tell you: whether the smaller model reads or reviews as well as the larger one. The figures under "What was measured" belong to the one model named there. A weaker reading shows up where it always does, in the text you confirm; a weaker review can miss more. Try it on your own words before you rely on it.
+
+**Request layout and what your provider reports.** Every request puts the text that does not change first (the fixed instructions, then the working agreement, then the order) and the text that changes last (your words, the answer under review). Providers that reuse the beginning of a repeated prompt can do so with this layout; TRONM sends no provider-specific cache instruction. After `run`, TRONM prints the token figures your provider returned, including how many prompt tokens it says it read from its cache when it reports that; `--json` carries them per request. These are the provider's numbers. TRONM counts no tokens, and a provider that reports none leaves the line out.
+
 **3. Local page (`tronm ui`).** Opens a page on `127.0.0.1` for people who do not use a terminal: type the words, read how they were understood, answer the one question, tick "Yes, this is what I mean", copy the order. English and German, by browser language. Without a configured model the page walks through copy and paste; with one it asks your model once per click, and a button lets that model do the work on a confirmed reading and shows the answer with the review. A switch at the top changes to project mode: what `TRONM.md` holds, the section for your AI tool, a text for the start of a chat, and the check of a pasted reply. The page is reachable from this computer only. It saves nothing unless you start it with `--write`; then it can add entries to `TRONM.md` and write the section into `AGENTS.md` of the directory it was started in, and nothing else.
 
 ## Two ways to work
@@ -309,7 +321,7 @@ tronm run words.txt --ask            # reading → you confirm → your model wo
 tronm run words.txt --ask --revise   # sends the first answer back once with the review's points
 ```
 
-TRONM asks your model for the reading and shows it. Nothing else happens until you confirm it (the prompt, or `--yes` after you have read it). Then the order goes to the same model as the working AI, the answer is reviewed against the order by a second request, and the local word check runs. The answer is printed on stdout, the findings on stderr. That is three requests to your model, five with `--revise`; the count is printed. If there is a `TRONM.md` in the directory, the working AI gets it as the working agreement. If the review fails, you still get the answer, with a note that it was not reviewed.
+TRONM asks your model for the reading and shows it. Nothing else happens until you confirm it (the prompt, or `--yes` after you have read it). Then the order goes to the same model as the working AI, the answer is reviewed against the order by a second request, and the local word check runs. The answer is printed on stdout, the findings on stderr. That is three requests to your model, five with `--revise`; the count is printed, and with `TRONM_FAST_MODEL` set also how many of them went to the smaller model. If there is a `TRONM.md` in the directory, the working AI gets it as the working agreement. If the review fails, you still get the answer, with a note that it was not reviewed.
 
 **Project mode: TRONM lives in your project.** For work in the AI tool you already use, over days or weeks.
 
@@ -427,6 +439,29 @@ tronm context words.txt --dir /path/to/project --json   # the proposal only
 
 Limits: this is a name match, not an understanding of the task. TRONM lists no directory, so `webhook.js` is found only when that is its path from the project top; a file you did not name is not proposed, and a named file may be irrelevant. The order is a text: TRONM cannot stop an AI tool from reading other files. Whether it reduces a model's context use or improves answers was not measured.
 
+
+### What a file declares, without its bodies (source only, not in the published 0.14.0)
+
+Often an AI needs to know what a file offers, not how each function works inside. `tronm skeleton` prints the declaration lines of one file you name:
+
+```sh
+tronm skeleton src/checkpoint.ts --dir .
+```
+
+```text
+ 14  export interface FileReceipt { path: string; sha256: string; bytes: number }
+ 22  export function checkedPath(v: unknown): string { … }
+ 60  export async function readSource(root: string, path: string): Promise<{ … }
+ 83  export class Checkpoints {
+ 87    async prepare(directory: string, input: unknown) { … }
+```
+
+(Excerpt of the output for that file.) Functions, classes with their members, interfaces, types, enums, top-level variables and exports appear with their line number; bodies, initialisers and comments do not. The contents of string literals are replaced by `…`, except inside type declarations, where a literal is part of the type. The result names the size and SHA-256 of the file it was drawn from. Through the AI-client connection the tool `read_skeleton` returns the same outline for one path per call.
+
+Limits: this is a textual outline that follows braces and line starts, not a parser. A declaration can be missing or cut short, above all in JSX or unusual formatting; when the structure is not recognised to the end of the file, or a limit cuts the outline (200 entries, 400 characters per entry, 16'384 bytes), the result says so (`complete: false`, exit 2) instead of looking whole. Only `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files up to 128 KiB below the directory given with `--dir`; hidden, secret-like, dependency and linked files are refused, no directory is listed and nothing is written. The outline shows what a file declares, not what the code does: read the file itself before changing it.
+
+Measured, 21 December 2026, on the maintainer's own project (988 TypeScript and JavaScript files, 6.77 MB): the outlines came to 5.4 % of the source bytes, and 7 files were reported as not recognised to the end. This is a byte count on one project; it was not measured in tokens, and no comparison of answer quality with and without outlines was made.
+
 ### Connecting an AI client (for example Claude Desktop)
 
 With `tronm mcp` the AI in your client uses TRONM itself: it writes the reading or the draft, and TRONM checks it locally before the AI starts working. You do not copy texts back and forth.
@@ -490,6 +525,7 @@ Clients that read the official MCP Registry find the same server as `io.github.P
 | `witness_step` | The step receipt for the final reply: word check, hashes, session and step number. The AI appends the lines unchanged. |
 | `read_closing` (0.14.0) | The closing you saved with `tronm handover --write`, with its state (intact or changed). The text tells the AI to restate the state and wait for you. Needs `--dir`. |
 | `suggest_context` (0.14.0) | The files your words name by path, with size and hash, within 12 files and 131'072 bytes; never contents. The AI is told to show you the list and read only what you accept. Needs `--dir`. |
+| `read_skeleton` (source only, not in the published 0.14.0) | The declaration lines of one named TypeScript or JavaScript file with line numbers, size and hash: no bodies, initialisers or comments, string contents only inside type declarations. A textual outline, not a parser; `complete: false` when it is partial. Needs `--dir`. |
 
 **Smaller tool results (`brief: true`, 0.14.0).** `prepare_task`, `assess_task`, `prepare_contract`, `assess_contract`, `prepare_guide` and `assess_guide_step` send back the task words and the reply the AI passed in. With `brief: true` those texts are replaced by their length and SHA-256 prefix under `omitted`; every check result, hash, blocker and boundary stays, and the default is the full result as before. Measured on one example (1'000 characters of words, a 2'000-character reply, one file condition): the `assess_task` result went from 3'853 to 824 characters. That is the size of one tool result, not a measurement of a model's context use or answer quality; the AI decides whether to pass the option.
 
@@ -717,6 +753,7 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - **Task evidence and draft gating (0.7.0), 144 local tests and strict package typecheck passed:** local fictional files and real Node CLI processes test literal scope binding, current file reads, changes, negative conditions, missing/linked/oversized files, invalid UTF-8, unknown and expired references, directory/client separation, held completion claims and unavailable reviews. The local page was driven at desktop/phone width in English/German with a model stand-in: held-draft copying disabled, clean-draft copying enabled, mode navigation, header/footer and no horizontal overflow. A checkpoint on the actual source project passed three literal conditions while still holding the unrun external quality comparison. These are bounded rule regressions, not evidence of improved AI work.
 - **Step receipts (0.8.0), 157 local tests and strict package typecheck passed:** issuing and recomputing in both languages; one changed character, edited or hand-written receipt lines, a changed or removed file and a changed `TRONM.md` are each reported; findings are stated rather than hidden; copies with other line ends, inside a code fence or with quote marks still verify; refusals for files without a directory, unsafe paths and nested receipts; the built CLI in real Node processes; the connection's step numbering. One receipt was issued and recomputed on a real reply in the maintainers' own project. Not measured: any AI client attaching receipts on its own.
 - **Name match against the person's limiting statement (`scope`, 0.12.0), 11 real German replies of one AI agent from the maintainers' own session of 17 December 2026.** The check was built after a reply left a limit the person had stated two messages earlier ("a task for the Tronm project itself") and proposed work in another system, while the receipt below it was green. With the person's real words of each step: in the five replies before the limiting message the words carried no limiting word and the match did not run; in the six replies after it, the two versions of the reply that had left the limit were each found by the name of the other system, and the other four had no finding. As a stress run the five earlier replies were also compared with the limiting message: one false finding, a product name ("NeMo") in a list of other tools. The check was written with these replies in view, so the figures are not an independent test. 224 package tests and the strict package typecheck passed. The local page was driven in a browser at 1280 and 375 pixels in English and German: red for a name outside the limit, amber without the words, green with them, the project-mode check with and without the words, no horizontal overflow, heading and footer visible, no page errors.
+- **Two models and reported token figures (21 December 2026, source only):** the built CLI was run in real Node processes against a local stand-in for a model: with one model name all three requests of `run` named it; with `TRONM_FAST_MODEL` the reading and the review named the smaller model and the work the main one, with the same three requests and the same answer on stdout. The stand-in's token figures were printed as reported. Unit tests cover the fallback to one model, unreadable or implausible figures, and that fixed text leads every request.
 - **Automated tests:** `bun run test` (unit tests, the built CLI in real Node processes, the local page over real HTTP). **Local page in a browser:** desktop and phone width, English and German, with model replies pasted in.
 
 ## What is not shown
@@ -729,6 +766,8 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - Tests with real people, children, or languages beyond German, English and one Portuguese case.
 - Whether a coding AI builds **better software** from a TRONM build order than from the same description without it, and whether the draft's architecture is sound. Neither was judged; no build order was carried out.
 - `--ask` against a model on your own machine, against other hosted providers or other models: two single runs against one hosted endpoint are all there is.
+- `TRONM_FAST_MODEL` against any real model: which model received which request was tested against a local stand-in only. How well a smaller model reads or reviews, and how many tokens or how much money two models save, was not measured with any provider.
+- Whether any provider actually reuses the beginning of TRONM's requests from its cache, and how often. The layout is tested; a cache hit was never observed, because no real endpoint was called for it.
 - `tronm mcp` inside **Claude Desktop or any other AI client**: one manual trial by the owner in Claude Desktop on Windows (17 December 2026) listed the sixteen tools and bound one work contract. That is a single observation, not a measurement. Whether an AI calls the tools at the right moment, how often it skips them and whether the result is better than without them is not measured.
 - TRONM run as a command by an **AI with its own terminal**: tried in one Linux sandbox and in one chat product. Other tools, how often the assistant skips the commands and any effect on the replies are not measured.
 - Whether an AI client **issues a receipt for every reply** without being asked, and whether people actually recompute them. Receipts copied out of a chat window that renders Markdown may differ from the text that was checked; this was not tested in any client.
@@ -787,3 +826,13 @@ If TRONM is useful to you, consider [starring the repository](https://github.com
 Reproducible examples and honest feedback are welcome: [open an issue](https://github.com/PromptAudit-SaaS/tronm/issues) with fictional inputs, the version used, expected behaviour and actual output. Do not include real secrets or personal data. A download is a package retrieval, not evidence of a unique user or a successful run.
 
 Directory: [Glama server listing](https://glama.ai/mcp/servers/PromptAudit-SaaS/tronm). A directory listing is not certification or a guarantee of client compatibility.
+
+### Find a symbol when its file is unknown (0.15.0 source candidate, not published)
+
+`tronm symbol loadInvoice --dir ./my-project --json` searches the explicitly chosen project for an exact, case-insensitive function, arrow-function, class, interface or type name. `find_symbol` offers the same read-only discovery to an AI client; ask it to search this project first. Twenty tools exist in this source candidate; published 0.14.0 still has eighteen.
+
+Results contain only name, kind, relative path, line, file size and SHA-256, not signatures, literal values or bodies. Use `read_skeleton` on an accepted file next. This is a bounded textual scan, not AST parsing, semantic retrieval, embeddings or an exhaustive project index. Hidden and secret-like paths, node_modules and vendor are excluded; links are not followed. Only TS/JS source extensions supported by `read_skeleton` are inspected. Limits: 20 matches, 256 files, 2 MiB total, 128 KiB/file, 4'096 directory entries, 64 directories, depth 12. Limits, unreadable/changed/linked entries and incomplete structure yield `complete: false` and notes (CLI exit 2); empty matches then do not establish absence. A complete scan covers eligible files only. Discovery does not verify human consent, and local parent-directory races remain a filesystem trust boundary. No network, model call or file write.
+
+The candidate combines discovery with code outlines, existing closing/context tools, optional two-model routing and provider-reported usage. Real-model quality, token savings and provider cache hits remain unmeasured. Publication is separate.
+
+Local candidate checks (21 December 2026): 292/292 tests in this project and in an independently assembled tree, package typecheck and release-policy check passed. An extracted nine-file archive reported 0.15.0, listed twenty tools and returned a fictional `find_symbol` result in a real Node stdio process. No source text was returned. No real AI-client session or provider comparison is implied.

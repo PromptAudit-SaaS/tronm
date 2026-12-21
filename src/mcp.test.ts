@@ -130,7 +130,7 @@ describe("built CLI as a connection", () => {
     const replies = result.stdout.trim().split("\n").map(line => JSON.parse(line));
     expect(replies).toHaveLength(4);
     expect(replies[0].result.serverInfo.version).toBe(spawnSync("node", [cli, "--version"], { encoding: "utf8", env }).stdout.trim());
-    expect(replies[1].result.tools.map((t: { name: string }) => t.name)).toEqual(["draft_guide", "prepare_guide", "assess_guide_step", "prepare_answer", "assess_answer", "prepare_task", "assess_task", "prepare_contract", "assess_contract", "understand", "check_reading", "plan_software", "check_plan", "working_agreement", "check_reply", "witness_step", "read_closing", "suggest_context"]);
+    expect(replies[1].result.tools.map((t: { name: string }) => t.name)).toEqual(["draft_guide", "prepare_guide", "assess_guide_step", "prepare_answer", "assess_answer", "prepare_task", "assess_task", "prepare_contract", "assess_contract", "understand", "check_reading", "plan_software", "check_plan", "working_agreement", "check_reply", "witness_step", "read_closing", "suggest_context", "read_skeleton", "find_symbol"]);
     expect(replies[2].result.structuredContent.status).toBe("order");
     expect(replies[3].error.code).toBe(-32700);
   });
@@ -381,6 +381,29 @@ describe("closing, context proposal and brief results", () => {
       expect((await data("suggest_context", { words: "Make it nicer." }, ctx)).payload["next"]).toContain("do not search the project");
     } finally { await rm(root, { recursive: true, force: true }); }
   });
+  test("read_skeleton returns declaration lines of one named file without bodies or literal contents, and needs --dir", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-mcp-skeleton-"));
+    try {
+      const ctx: McpContext = { ...context, directory: root };
+      await writeFile(join(root, "tax.ts"), 'const KEY = "sk-live-1234";\nexport type Canton = "ZH" | "SG";\nexport function tax(income: number, canton: Canton = "ZH"): number {\n  const hidden = income * 0.2;\n  return hidden;\n}\n');
+      await writeFile(join(root, "notes.md"), "# notes\n");
+      await writeFile(join(root, "broken.ts"), "export function open() {\n  if (true) {\n");
+      expect((await callTool("read_skeleton", { path: "tax.ts" }, context)).isError).toBe(true);
+      for (const path of ["notes.md", "gone.ts", ".env", "../tax.ts", "secrets/tax.ts"]) expect((await callTool("read_skeleton", { path }, ctx)).isError).toBe(true);
+      const { result, payload } = await data("read_skeleton", { path: "tax.ts" }, ctx);
+      expect(payload["entries"]).toEqual([
+        { line: 1, text: "const KEY = …" },
+        { line: 2, text: 'export type Canton = "ZH" | "SG"' },
+        { line: 3, text: 'export function tax(income: number, canton: Canton = "…"): number { … }' },
+      ]);
+      expect(payload["complete"]).toBe(true);
+      expect((payload["file"] as { sha256: string }).sha256).toMatch(/^[0-9a-f]{64}$/);
+      for (const absent of ["sk-live", "hidden", "0.2"]) expect(result.content[0]?.text).not.toContain(absent);
+      const partial = (await data("read_skeleton", { path: "broken.ts" }, ctx)).payload;
+      expect(partial["complete"]).toBe(false);
+      expect(partial["next"]).toContain("partial");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
   test("brief leaves out the words and the reply the caller passed in and changes no check result", async () => {
     const root = await mkdtemp(join(tmpdir(), "tronm-mcp-brief-"));
     try {
@@ -405,4 +428,14 @@ describe("closing, context proposal and brief results", () => {
       expect((await callTool("assess_task", { taskId: briefPrepared.payload["taskId"], reply, claimsComplete: false, brief: "yes" }, ctx)).isError).toBe(true);
     } finally { await rm(root, { recursive: true, force: true }); }
   });
+});
+
+test("find_symbol returns metadata in both result forms and enforces its scope", async () => {
+ const root=await mkdtemp(join(tmpdir(),"tronm-mcp-symbol-")); try {
+ await writeFile(join(root,"a.ts"),"function Wanted() { return 'PRIVATE_BODY'; }\n");
+ expect((await callTool("find_symbol",{name:"Wanted"},context)).isError).toBe(true); const ctx={...context,directory:root};
+ for(const input of [{name:"../x"},{name:"Wanted",extra:true}]) expect((await callTool("find_symbol",input,ctx)).isError).toBe(true);
+ const {result,payload}=await data("find_symbol",{name:"wanted"},ctx); expect(payload["matches"][0].name).toBe("Wanted"); expect(payload["complete"]).toBe(true); expect(JSON.parse(result.content[0]!.text)).toEqual(payload); expect(JSON.stringify(result)).not.toContain("PRIVATE_BODY");
+ const d=MCP_TOOLS.find(t=>t.name === "find_symbol")!.description; for(const word of ["read_skeleton","suggest_context","complete","128 KiB","20 matches","--dir"]) expect(d).toContain(word);
+ } finally { await rm(root,{recursive:true,force:true}); }
 });

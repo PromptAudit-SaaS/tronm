@@ -14,6 +14,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { WITNESS_BOUNDARY, WITNESS_LIMITS, issueWitness, renderWitness } from "./witness";
 import { HANDOVER_FILE, HANDOVER_LIMITS, readHandover } from "./resume";
 import { CONTEXT_BOUNDARY, CONTEXT_LIMITS, SKIP_TEXT, suggestContext } from "./context";
+import { findSymbols, SYMBOL_BOUNDARY, SYMBOL_LIMITS } from "./symbol";
+import { SKELETON_BOUNDARY, SKELETON_LIMITS, readSkeleton } from "./skeleton";
 
 export interface McpContext { version: string; directory: string | null; date: () => string }
 export const MCP_MAX_LINE = 400_000;
@@ -201,6 +203,18 @@ export const MCP_TOOLS = [
     inputSchema: { type: "object", properties: { words: { type: "string", minLength: 1, maxLength: CONTEXT_LIMITS.words, description: "The person's words exactly as written, unchanged." } }, required: ["words"], additionalProperties: false },
     annotations: readOnly("Propose context files named in the words"),
   },
+  {
+    name: "read_skeleton",
+    description: `Before you read a whole TypeScript or JavaScript file, see what it declares: pass one project-relative path that the person named or accepted and get its declaration lines (functions, classes with members, interfaces, types, enums, top-level variables and exports) without bodies, initialisers or comments. String literals are shown only inside type declarations; elsewhere their contents are replaced by "…". Returns file {path, bytes, sha256}, lines, entries [{line, text}], outlineBytes, omitted, complete, notes and next. complete is false and notes say why when the structure was not recognised to the end of the file or a limit cut the outline; treat such an outline as partial. Limits: one file per call, 128 KiB per file, ${SKELETON_LIMITS.entries} entries, ${SKELETON_LIMITS.entry} characters per entry, ${SKELETON_LIMITS.total} bytes per outline. Other file types, hidden, secret-like, dependency, linked, missing or oversized files fail. Requires the server's explicit --dir. Lists no directory and searches nothing: use suggest_context to learn which files the person named. No network, model call, script execution or file change. ${SKELETON_BOUNDARY}`,
+    inputSchema: { type: "object", properties: { path: { type: "string", minLength: 1, maxLength: 240, description: "Project-relative path of one .ts, .tsx, .js, .jsx, .mjs or .cjs file, for example src/form.ts." } }, required: ["path"], additionalProperties: false },
+    annotations: readOnly("Outline the declarations of one named file"),
+  },
+  {
+    name: "find_symbol",
+    description: `When a person accepts discovery in the chosen project but knows a function, class, interface or type name rather than its file, search for that exact name (case-insensitive). Requires explicit --dir. Returns query, matches [{path, line, name, kind, bytes, sha256}], scannedFiles, scannedBytes, complete, notes and boundary, never declaration text or bodies. Use suggest_context for named paths and read_skeleton for one accepted file. Limits: ${SYMBOL_LIMITS.matches} matches, ${SYMBOL_LIMITS.files} files, ${SYMBOL_LIMITS.bytes} bytes total, ${SYMBOL_LIMITS.entries} directory entries, ${SYMBOL_LIMITS.directories} directories, depth ${SYMBOL_LIMITS.depth}; 128 KiB/file. Hidden, secret-like and dependency paths are excluded; linked, unreadable or changed entries cause a partial result. Missing --dir or invalid name fails; incomplete discovery sets complete false with notes, not an absence claim. One ASCII identifier, at most 80 characters; no expressions or paths. This read-only tool does not verify the person's permission. ${SYMBOL_BOUNDARY}`,
+    inputSchema: { type: "object", properties: { name: { type: "string", minLength: 1, maxLength: 80, pattern: "^[A-Za-z_$][A-Za-z0-9_$]*$" } }, required: ["name"], additionalProperties: false },
+    annotations: readOnly("Find a symbol in the chosen project"),
+  },
 ] as const;
 
 export interface ToolResult { content: Array<{ type: "text"; text: string }>; structuredContent?: Record<string, unknown>; isError?: boolean }
@@ -363,6 +377,17 @@ export async function callTool(name: string, input: unknown, context: McpContext
         if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
         const proposal = await suggestContext(context.directory, str(a["words"], "words"));
         return result({ ...proposal, skipped: proposal.skipped.map(item => ({ ...item, meaning: SKIP_TEXT[item.reason] })), next: proposal.files.length ? "Show this list to the person. Read only the files they accept, then pass them as contextFiles to prepare_task or prepare_contract." : "The words name no readable project file by its path. Ask the person which files matter; do not search the project on your own." });
+      }
+      case "find_symbol": {
+        const a = fields(input, ["name"]);
+        if (!context.directory) throw new Error("An explicit --dir is required.");
+        return result({ ...await findSymbols(context.directory, str(a["name"], "name")) });
+      }
+      case "read_skeleton": {
+        const a = fields(input, ["path"]);
+        if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
+        const skeleton = await readSkeleton(context.directory, str(a["path"], "path"));
+        return result({ ...skeleton, next: skeleton.complete ? "Use the outline to decide whether this task needs the file. Before you change a declaration, read that part of the file itself; the outline does not show what the code does." : "This outline is partial (see notes). Do not conclude that something is absent from it; read the file itself for anything you rely on." });
       }
       default: return failure("Unknown tool.");
     }

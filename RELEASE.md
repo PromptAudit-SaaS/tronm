@@ -1,6 +1,6 @@
 # npm release preparation
 
-The owner approved the TRONM 0.14.0 update on 21 December 2026 for installation and testing in Claude. This candidate sets `private: false`; that is not evidence of npm publication. The npm name is `@promptaudit/tronm`; the executable is `tronm`. The workflow must be dispatched manually with the approved tag `v0.14.0`; creating the tag alone does not publish.
+This is a preparation checklist, not evidence of publication. The source remains `private: true`. Nothing here uploads a package or changes its licence. The npm name is `@promptaudit/tronm`; the executable is `tronm`. Once publication is verified, the explicit command is `npx --package @promptaudit/tronm tronm --help`, not `npx tronm`.
 
 ## Local inspection
 
@@ -37,3 +37,11 @@ Owner approval: publish this update so TRONM can be updated and tested in Claude
 A fresh npm installation reported 0.14.0, initialized the MCP server, listed eighteen tools including `read_closing` and `suggest_context`, and ran `tronm demo` with exit 0. The local standalone suite passed 263 tests, the package allowlist passed, and an actual tarball was inspected and installed separately. Existing public workflow files were preserved. The monorepo manifest remains private; only the owner-approved standalone release used `private: false`.
 
 Not performed: a real Claude Desktop 0.14.0 session, Windows/macOS installation, comparative context/answer-quality measurements, or submission of 0.14.0 to the MCP Registry. Updating Claude requires the owner’s current TRONM configuration on their own computer; a source-path install is not updated merely by publishing npm.
+
+## 0.15.0 source candidate (not published)
+
+Prepared locally: bounded exact-name symbol discovery (`symbol` / `find_symbol`), one-file textual outlines, optional fast-model reading/review at the same endpoint, fixed instruction order and provider-reported usage. CLI version, package and Registry draft align at 0.15.0. The manifest stays private; no release tag, external upload, npm publication or Registry submission is performed by this preparation. The README recording remains the original measured 0.14.0 recording and is not a simulated 0.15.0 session.
+
+Acceptance requires local package tests, type checking, release-policy validation and an independently assembled package/tarball. Real provider cache savings, real-model quality, Claude Desktop and Windows/macOS checks remain separate and unmeasured here.
+
+Local preparation evidence, 21 December 2026: 292/292 package tests passed in the monorepo and the independently assembled tree; package typecheck and release-policy check passed. A real npm-pack archive contained nine allowlisted regular files; extracted CLI reported 0.15.0 and its Node stdio MCP process listed twenty tools and returned a fictional symbol match with metadata only. Test protocol 0610 records the monorepo tests. This is local preparation, not GitHub CI, publication, an AI-client acceptance run or a real-provider savings measurement.

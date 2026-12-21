@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { assembleIntentBrief, buildUnderstanding, intentRequest, parseReading, readingWarnings, validateReading, type IntentReply } from "./intent";
 import { basename } from "node:path";
-import { askModel, providerConfigured, providerFromEnv } from "./provider";
+import { askModel, providerConfigured, providerFromEnv, type Usage } from "./provider";
 import { KINDS, addEntry, emptyMemory, writeMemory, type Kind } from "./memory";
 import { anchorText, checkDrift, type Lang } from "./steer";
 import { inspect, ruleBlock, writeRuleFile } from "./guard";
@@ -197,7 +197,7 @@ export function createUi(options: UiOptions): { server: Server; token: string } 
       if (path === "/api/understand") {
         const reply = body["reply"];
         if (typeof reply !== "string" && !providerConfigured(options.env)) { send(res, 200, { mode: "manual", request: request.text }); return; }
-        const raw = typeof reply === "string" ? reply : await askModel(providerFromEnv(options.env), request.system, request.user, options.fetchImpl ?? fetch);
+        const raw = typeof reply === "string" ? reply : await askModel(providerFromEnv(options.env), request.system, request.user, options.fetchImpl ?? fetch, { fast: true });
         const reading = parseReading(raw);
         const understanding = buildUnderstanding(request.words, reading);
         send(res, 200, { mode: "reading", reading, understanding, warnings: readingWarnings(understanding) });
@@ -214,9 +214,11 @@ export function createUi(options: UiOptions): { server: Server; token: string } 
       if (body["confirmed"] !== true) throw new Error("Confirm the reading first; no work was started.");
       const provider = providerFromEnv(options.env);
       let requests = 0;
+      let fastRequests = 0;
+      const usage: Usage[] = [];
       const memory = options.directory === undefined ? null : (await inspect(options.directory)).memory;
-      const result = await conduct(brief, (system, user, json) => { requests++; return askModel(provider, system, user, options.fetchImpl ?? fetch, { json }); }, { memory, date: today(), lang: langOf(body["lang"]), words: request.words });
-      send(res, 200, { ...result, memoryUsed: memory !== null, requests });
+      const result = await conduct(brief, (system, user, json, fast = false) => { requests++; if (fast && provider.fastModel !== undefined) fastRequests++; return askModel(provider, system, user, options.fetchImpl ?? fetch, { json, fast, onUsage: reported => { usage.push(reported); } }); }, { memory, date: today(), lang: langOf(body["lang"]), words: request.words });
+      send(res, 200, { ...result, memoryUsed: memory !== null, requests, fastRequests, usage });
     } catch (error) {
       // Own messages only; they never contain the person's words or a provider response.
       send(res, error instanceof Refused ? 400 : 422, { error: error instanceof Error ? error.message : "Unexpected error." });
