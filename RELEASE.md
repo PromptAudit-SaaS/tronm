@@ -28,3 +28,12 @@ The official MCP Registry reads the ownership marker `mcpName` from the npm mani
 Evidence, 19 December 2026: npm served 0.13.1 with the marker and a provenance attestation; the Registry API returned 0.13.1, status `active`, `isLatest: true`, published at `2026-12-19T04:56:04.407909Z`. Not performed: any AI-client session with this version, Windows or macOS installation checks.
 
 A Registry listing is not an entry in an AI client's own directory, and it is neither a certification nor an endorsement. Directories such as Claude's are separate submissions with their own review.
+
+
+## 0.14.0 publication evidence (21 December 2026)
+
+Owner approval: publish this update so TRONM can be updated and tested in Claude. Public source commit `af10311257663c83b693c3ed8ffa70fd612a4b5d`, tag `v0.14.0`. GitHub run `50708797027` completed successfully. npm served 0.14.0 with integrity `sha512-hw960a3aJhM81g7khNWYiLanbbBu3Un7qGn/HXujnIt+5DZd+RfudRF6dvAs32uKeydYT1g6Z4r1BwMcB2Mz1g==`; its provenance statement names this repository and `.github/workflows/publish.yml` and matches the package digest (attestation read-back, not an independent Sigstore verification).
+
+A fresh npm installation reported 0.14.0, initialized the MCP server, listed eighteen tools including `read_closing` and `suggest_context`, and ran `tronm demo` with exit 0. The local standalone suite passed 263 tests, the package allowlist passed, and an actual tarball was inspected and installed separately. Existing public workflow files were preserved. The monorepo manifest remains private; only the owner-approved standalone release used `private: false`.
+
+Not performed: a real Claude Desktop 0.14.0 session, Windows/macOS installation, comparative context/answer-quality measurements, or submission of 0.14.0 to the MCP Registry. Updating Claude requires the owner’s current TRONM configuration on their own computer; a source-path install is not updated merely by publishing npm.
