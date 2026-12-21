@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { MCP_TOOLS, callTool, clientConfig, handle, type McpContext } from "./mcp";
 import { addEntry, emptyMemory, serializeMemory, MEMORY_FILE } from "./memory";
 import { verifyWitness } from "./witness";
+import { AUTO_LINE, HANDOVER_FILE, WAIT_LINE, serializeHandover } from "./resume";
 
 const context: McpContext = { version: "9.9.9", directory: null, date: () => "2026-12-16" };
 const words = "ich wil ein spil mit einem drachen der feuer macht und man kan fligen";
@@ -129,7 +130,7 @@ describe("built CLI as a connection", () => {
     const replies = result.stdout.trim().split("\n").map(line => JSON.parse(line));
     expect(replies).toHaveLength(4);
     expect(replies[0].result.serverInfo.version).toBe(spawnSync("node", [cli, "--version"], { encoding: "utf8", env }).stdout.trim());
-    expect(replies[1].result.tools.map((t: { name: string }) => t.name)).toEqual(["draft_guide", "prepare_guide", "assess_guide_step", "prepare_answer", "assess_answer", "prepare_task", "assess_task", "prepare_contract", "assess_contract", "understand", "check_reading", "plan_software", "check_plan", "working_agreement", "check_reply", "witness_step"]);
+    expect(replies[1].result.tools.map((t: { name: string }) => t.name)).toEqual(["draft_guide", "prepare_guide", "assess_guide_step", "prepare_answer", "assess_answer", "prepare_task", "assess_task", "prepare_contract", "assess_contract", "understand", "check_reading", "plan_software", "check_plan", "working_agreement", "check_reply", "witness_step", "read_closing", "suggest_context"]);
     expect(replies[2].result.structuredContent.status).toBe("order");
     expect(replies[3].error.code).toBe(-32700);
   });
@@ -338,4 +339,70 @@ describe("the person's own words through the connection", () => {
 });
 test("assess_task and assess_answer state that the bound words feed the name match", () => {
   for (const name of ["assess_task", "assess_answer"]) expect(MCP_TOOLS.find(t => t.name === name)?.description).toContain("nameMatch");
+});
+describe("closing, context proposal and brief results", () => {
+  test("read_closing returns the saved closing with its state and never the automatic start; it needs --dir", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-mcp-closing-"));
+    try {
+      const ctx: McpContext = { ...context, directory: root };
+      expect((await callTool("read_closing", {}, context)).isError).toBe(true);
+      expect((await callTool("read_closing", { auto: true }, ctx)).isError).toBe(true);
+      expect((await data("read_closing", {}, ctx)).payload["status"]).toBe("none");
+      const text = `Stand: Formular fertig.\n${WAIT_LINE.de}`;
+      await writeFile(join(root, HANDOVER_FILE), await serializeHandover(text, "2026-12-21", "de"));
+      const intact = await data("read_closing", {}, ctx);
+      expect(intact.payload["status"]).toBe("intact");
+      expect(intact.payload["text"]).toBe(text);
+      expect(intact.payload["text"]).not.toContain(AUTO_LINE.de);
+      expect(intact.payload["next"]).toContain("wait for the person's confirmation");
+      const file = await readFile(join(root, HANDOVER_FILE), "utf8");
+      await writeFile(join(root, HANDOVER_FILE), file.replace("Formular fertig", "Formular und Zahlung fertig"));
+      const changed = await data("read_closing", {}, ctx);
+      expect(changed.payload["status"]).toBe("changed");
+      expect(changed.payload["next"]).toContain("unchecked");
+      await writeFile(join(root, HANDOVER_FILE), "my own notes\n");
+      expect((await callTool("read_closing", {}, ctx)).isError).toBe(true);
+      expect(await readFile(join(root, HANDOVER_FILE), "utf8")).toBe("my own notes\n");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("suggest_context lists the files the words name with hashes, no contents, and needs --dir", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-mcp-context-"));
+    try {
+      const ctx: McpContext = { ...context, directory: root };
+      await writeFile(join(root, "webhook.js"), "export const retry = 3;\n");
+      const task = "Change only webhook.js; .env stays, and see gone.ts.";
+      expect((await callTool("suggest_context", { words: task }, context)).isError).toBe(true);
+      expect((await callTool("suggest_context", { words: "" }, ctx)).isError).toBe(true);
+      const { result, payload } = await data("suggest_context", { words: task }, ctx);
+      expect(payload["contextFiles"]).toEqual(["webhook.js"]);
+      expect(payload["confirmed"]).toBe(false);
+      expect(payload["skipped"]).toEqual([{ name: "gone.ts", reason: "not-found", meaning: expect.any(String) }]);
+      expect(result.content[0]?.text).not.toContain("retry = 3");
+      expect((await data("suggest_context", { words: "Make it nicer." }, ctx)).payload["next"]).toContain("do not search the project");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("brief leaves out the words and the reply the caller passed in and changes no check result", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-mcp-brief-"));
+    try {
+      const ctx: McpContext = { ...context, directory: root };
+      await writeFile(join(root, "menu.ts"), "export function openMenu() {}\n");
+      const taskWords = `Only the menu: add openMenu. ${"Background the person wrote. ".repeat(60)}`;
+      const task = { words: taskWords, scopeQuote: "Only the menu", contextFiles: ["menu.ts"], conditions: [{ id: "menu", path: "menu.ts", contains: "openMenu()", present: true }], runtimeChecks: [] };
+      const reply = `menu.ts now exports openMenu. ${"The change is described here. ".repeat(40)}`;
+      const fullPrepared = await data("prepare_task", { task }, ctx);
+      const briefPrepared = await data("prepare_task", { task, brief: true }, ctx);
+      expect(briefPrepared.payload["originalWords"]).toBeUndefined();
+      expect(briefPrepared.payload["omitted"]).toEqual([{ field: "originalWords", characters: taskWords.length, sha256: expect.stringMatching(/^[0-9a-f]{12}$/) }]);
+      const full = await data("assess_task", { taskId: fullPrepared.payload["taskId"], reply, claimsComplete: false }, ctx);
+      const brief = await data("assess_task", { taskId: briefPrepared.payload["taskId"], reply, claimsComplete: false, brief: true }, ctx);
+      expect(full.payload["draftReply"]).toBe(reply);
+      expect(brief.payload["draftReply"]).toBeUndefined();
+      expect(brief.payload["omitted"].map((o: { field: string }) => o.field)).toEqual(["originalWords", "draftReply"]);
+      for (const key of ["status", "releaseAsCompleted", "scopeQuote", "context", "changedContext", "checks", "pending", "blockers", "wording", "nameMatch", "boundary"]) expect(brief.payload[key]).toEqual(full.payload[key]);
+      expect(brief.result.content[0]?.text).toBe(JSON.stringify(brief.payload));
+      const fullSize = full.result.content[0]?.text.length ?? 0, briefSize = brief.result.content[0]?.text.length ?? 0;
+      expect(briefSize).toBeLessThan(fullSize - taskWords.length - reply.length);
+      expect((await callTool("assess_task", { taskId: briefPrepared.payload["taskId"], reply, claimsComplete: false, brief: "yes" }, ctx)).isError).toBe(true);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
 });

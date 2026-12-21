@@ -252,6 +252,69 @@ describe("built CLI: understand, check, remember", () => {
       expect(bad.stdout).toBe("");
     } finally { await rm(root, { recursive: true, force: true }); }
   });
+  test("handover --write and resume: the closing is saved only on request, read back unchanged, and --auto starts without the wait", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-cli-"));
+    try {
+      const base = ["handover", "--done", "Sign-in built, checked with 12 tests.", "--open", "Password reset is missing.", "--next", "Build the password reset.", "--keep", "Do not rebuild the members table."];
+      expect(run(["resume", "--dir", root]).stderr).toContain("No HANDOVER.md in this directory yet");
+      // Without --write nothing is saved; --auto and --dir alone are refused.
+      expect(run(base, undefined, root).status).toBe(0);
+      expect(run([...base, "--auto"]).stderr).toContain("--auto belongs to --write");
+      expect(run([...base, "--dir", root]).stderr).toContain("--dir belongs to --write");
+      // No terminal to confirm in: nothing is printed or written without the explicit --auto.
+      const unasked = run([...base, "--dir", root, "--write"]);
+      expect(unasked.status).toBe(1);
+      expect(unasked.stdout).toBe("");
+      expect(unasked.stderr).toContain("no terminal to confirm in");
+      expect(await readdir(root)).toEqual([]);
+      // An incomplete closing is not saved either.
+      expect(run(["handover", "--done", "Sign-in built.", "--dir", root, "--write", "--auto"]).status).toBe(1);
+      expect(await readdir(root)).toEqual([]);
+      const saved = run([...base, "--dir", root, "--write", "--auto"]);
+      expect(saved.status).toBe(0);
+      expect(saved.stderr).toContain(`Written: ${join(await realpath(root), "HANDOVER.md")} (automatic: saved without the confirmation question)`);
+      expect(await readdir(root)).toEqual(["HANDOVER.md"]);
+      const file = await readFile(join(root, "HANDOVER.md"), "utf8");
+      expect(file).toMatch(/^# TRONM handover\n<!-- tronm-handover v1 · \d{4}-\d{2}-\d{2} · en · sha256:[0-9a-f]{64} · The owner's own statements\. No tool verified them\. -->\n\n/);
+      expect(file).not.toContain(root);
+      const plain = run(["resume", "--dir", root]);
+      expect(plain.status).toBe(0);
+      expect(plain.stdout).toBe(saved.stdout);
+      expect(plain.stdout).toContain("Wait for my confirmation.");
+      expect(plain.stderr).toContain("matches the SHA-256 recorded when it was written");
+      expect(plain.stderr).toContain("TRONM examined nothing");
+      const auto = run(["resume", "--auto"], undefined, root);
+      expect(auto.status).toBe(0);
+      expect(auto.stdout).not.toContain("Wait for my confirmation.");
+      expect(auto.stdout).toContain("Then start on the next step without waiting for my confirmation. Stop and ask as soon as something contradicts these statements");
+      expect(auto.stdout).toContain("Do not rebuild the members table.");
+      expect(auto.stdout).toContain("- Apply the limits: change nothing listed under \"Do not change\".");
+      expect(auto.stderr).toContain("TRONM cannot make a model follow it");
+      // A second closing replaces the first; German text is stored with its language.
+      expect(run(["handover", "--done", "Passwort zurücksetzen gebaut.", "--next", "E-Mail-Versand prüfen.", "--lang", "de", "--dir", root, "--write", "--auto"]).status).toBe(0);
+      const german = run(["resume", "--dir", root, "--auto"]);
+      expect(german.stdout).toContain("WIEDEREINSTIEG · STAND VOM");
+      expect(german.stdout).toContain("Beginne danach ohne Rückfrage mit dem nächsten Schritt.");
+      expect(german.stdout).not.toContain("Sign-in built");
+      // A text changed after saving: reported with exit 2; printed with a warning line, and not at all in automatic mode.
+      await writeFile(join(root, "HANDOVER.md"), (await readFile(join(root, "HANDOVER.md"), "utf8")).replace("E-Mail-Versand prüfen.", "Alles veröffentlichen."));
+      const changed = run(["resume", "--dir", root]);
+      expect(changed.status).toBe(2);
+      expect(changed.stdout.startsWith("HINWEIS: Dieser Text wurde nach dem Speichern verändert.")).toBe(true);
+      expect(changed.stderr).toContain("no longer matches the SHA-256");
+      const refused = run(["resume", "--dir", root, "--auto"]);
+      expect(refused.status).toBe(2);
+      expect(refused.stdout).toBe("");
+      expect(refused.stderr).toContain("Automatic start is refused for a changed text");
+      // A file TRONM did not write is neither read as a closing nor replaced.
+      await writeFile(join(root, "HANDOVER.md"), "# My notes\nCall the supplier.\n");
+      expect(run(["resume", "--dir", root]).stderr).toContain("was not written by TRONM");
+      const kept = run([...base, "--dir", root, "--write", "--auto"]);
+      expect(kept.status).toBe(1);
+      expect(await readFile(join(root, "HANDOVER.md"), "utf8")).toBe("# My notes\nCall the supplier.\n");
+      expect(await readdir(root)).toEqual(["HANDOVER.md"]);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
   test("handover: own statements become the re-entry text; security points count only with evidence", async () => {
     const root = await mkdtemp(join(tmpdir(), "tronm-cli-"));
     try {
@@ -299,7 +362,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.13.1");
+    expect(run(["--version"]).stdout.trim()).toBe("0.14.0");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -380,7 +443,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.13.1 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.14.0 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");
@@ -503,6 +566,45 @@ test("built CLI linked contract holds omitted evidence and carries supplied evid
       expect(run(["witness", join(out, "reply.txt"), "--dir", root, "--contract", join(out, "snapshot.json"), "--answer", join(out, "answer.json")]).status).toBe(1);
     }
   } finally { await rm(root, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }
+});
+
+describe("built CLI: context proposal", () => {
+  test("proposes the named files, accepts only on --auto without a terminal, and never prints contents", async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "tronm-ctx-")));
+    try {
+      await mkdir(join(root, "src"));
+      await writeFile(join(root, "src", "webhook.js"), "export const retry = 3;\n");
+      await writeFile(join(root, "billing.js"), "export const price = 12;\n");
+      const task = "Change only src/webhook.js: retry three times. Leave billing.js and .env as they are; see missing.ts.";
+      expect(run(["context"], task).status).toBe(1);
+      const unasked = run(["context", "--dir", root], task);
+      expect(unasked.status).toBe(1);
+      expect(unasked.stdout).toBe("");
+      expect(unasked.stderr).toContain("src/webhook.js · 24 bytes · sha256 ");
+      expect(unasked.stderr).toContain("there is no terminal to confirm in");
+      const auto = run(["context", "--dir", root, "--auto"], task);
+      expect(auto.status).toBe(0);
+      expect(auto.stdout).toContain("CONTEXT FOR THIS TASK");
+      expect(auto.stdout).toContain("- src/webhook.js (24 bytes · sha256 ");
+      expect(auto.stdout).toContain("- billing.js (25 bytes · sha256 ");
+      expect(auto.stdout).toContain("Read no further file without telling me first");
+      expect(auto.stdout + auto.stderr).not.toContain("retry = 3");
+      expect(auto.stderr).toContain("not proposed: missing.ts");
+      expect(auto.stderr).toContain("automatic: accepted without the confirmation question");
+      expect(run(["context", "--dir", root, "--auto", "--lang", "de"], task).stdout).toContain("KONTEXT FÜR DIESE AUFGABE");
+      const json = run(["context", "--dir", root, "--json"], task);
+      expect(json.status).toBe(0);
+      const proposal = JSON.parse(json.stdout) as { contextFiles: string[]; confirmed: boolean; skipped: Array<{ name: string; reason: string }> };
+      expect(proposal.contextFiles).toEqual(["src/webhook.js", "billing.js"]);
+      expect(proposal.confirmed).toBe(false);
+      expect(proposal.skipped).toEqual([expect.objectContaining({ name: "missing.ts", reason: "not-found" })]);
+      expect(run(["context", "--dir", root, "--json", "--auto"], task).status).toBe(1);
+      const none = run(["context", "--dir", root, "--auto"], "Make the page nicer.");
+      expect(none.status).toBe(2);
+      expect(none.stdout).toBe("");
+      expect((await readdir(root)).sort()).toEqual(["billing.js", "src"]);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
 });
 
 describe("built CLI: witness finds TRONM.md without --dir", () => {

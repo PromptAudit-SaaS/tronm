@@ -10,8 +10,10 @@ import { INTENT_LIMITS, assembleIntentBrief, buildUnderstanding, intentRequest, 
 import { ARCHITECT_LIMITS, architectRequest, assembleBuildOrder, parseDraft, validateDraft, type ArchitectInput } from "./architect";
 import { DRIFT_TEXT, LANGS, STEER_LIMITS, anchorText, answerRules, checkDrift, type Lang } from "./steer";
 import { MEMORY_FILE, readMemory } from "./memory";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { WITNESS_BOUNDARY, WITNESS_LIMITS, issueWitness, renderWitness } from "./witness";
+import { HANDOVER_FILE, HANDOVER_LIMITS, readHandover } from "./resume";
+import { CONTEXT_BOUNDARY, CONTEXT_LIMITS, SKIP_TEXT, suggestContext } from "./context";
 
 export interface McpContext { version: string; directory: string | null; date: () => string }
 export const MCP_MAX_LINE = 400_000;
@@ -19,6 +21,8 @@ export const MCP_MAX_LINE = 400_000;
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const BOUNDARY = "TRONM checks wording and shape locally; it does not verify facts, cannot make you follow a result and calls no model and no network.";
 const langSchema = { type: "string", enum: [...LANGS], description: "Language of the fixed frame text: en (default) or de. Use the person's language when it is German." };
+const briefSchema = { type: "boolean", description: "True to leave out texts you already hold: the task words and the reply you passed in are replaced by their length and SHA-256 prefix under omitted. Every check result, hash, blocker and boundary stays. Default false: the full result." };
+const BRIEF_NOTE = "With brief: true the words and reply you passed in are not sent back (see omitted); use it in long work to keep results small.";
 const readOnly = (title: string) => ({ title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
 
 const checkpoints = new WeakMap<McpContext, Checkpoints>();
@@ -53,13 +57,13 @@ export const MCP_TOOLS = [
   },
   {
     name: "prepare_guide",
-    description: `Before edits, bind a caller-drafted plan with unchanged words, requirements [{id,quote}] and steps [{id,title,requirementIds,task}]. Each task has the prepare_task shape and repeats words. Returns guideId, literal requirements, context hashes and currentStep. Requires explicit --dir; 8 steps, 24 requirements, 16 per-client RAM guides, 30-minute expiry, 128 KiB/source. Invented quotes, uncovered declared requirements, duplicate ids, unsafe/missing sources fail. Use assess_guide_step in this same connection; use prepare_task for one task. Later context files must already exist. ${GUIDE_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { plan: { type: "object", required: ["words", "requirements", "steps"], additionalProperties: false, properties: { words: { type: "string", maxLength: 12000 }, requirements: { type: "array", minItems: 1, maxItems: 24, items: { type: "object", required: ["id", "quote"], additionalProperties: false, properties: { id: { type: "string" }, quote: { type: "string" } } } }, steps: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", required: ["id", "title", "requirementIds", "task"], additionalProperties: false, properties: { id: { type: "string" }, title: { type: "string" }, requirementIds: { type: "array", items: { type: "string" } }, task: { type: "object", description: "The complete prepare_task task schema." } } } } } } }, required: ["plan"], additionalProperties: false }, annotations: readOnly("Bind ordered project steps"),
+    description: `Before edits, bind a caller-drafted plan with unchanged words, requirements [{id,quote}] and steps [{id,title,requirementIds,task}]. Each task has the prepare_task shape and repeats words. Returns guideId, literal requirements, context hashes and currentStep. Requires explicit --dir; 8 steps, 24 requirements, 16 per-client RAM guides, 30-minute expiry, 128 KiB/source. Invented quotes, uncovered declared requirements, duplicate ids, unsafe/missing sources fail. Use assess_guide_step in this same connection; use prepare_task for one task. Later context files must already exist. ${BRIEF_NOTE} ${GUIDE_BOUNDARY}`,
+    inputSchema: { type: "object", properties: { plan: { type: "object", required: ["words", "requirements", "steps"], additionalProperties: false, properties: { words: { type: "string", maxLength: 12000 }, requirements: { type: "array", minItems: 1, maxItems: 24, items: { type: "object", required: ["id", "quote"], additionalProperties: false, properties: { id: { type: "string" }, quote: { type: "string" } } } }, steps: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", required: ["id", "title", "requirementIds", "task"], additionalProperties: false, properties: { id: { type: "string" }, title: { type: "string" }, requirementIds: { type: "array", items: { type: "string" } }, task: { type: "object", description: "The complete prepare_task task schema." } } } } } } , brief: briefSchema }, required: ["plan"], additionalProperties: false }, annotations: readOnly("Bind ordered project steps"),
   },
   {
     name: "assess_guide_step",
-    description: `After prepare_guide, assess only the current step before requesting the next. Returns hold, next-step or declared-file-steps-passed, currentStep, blockers, reports and releaseAsCompleted=false. Re-reads all earlier file conditions; runtime checks remain not-run and hold progression. Skips, replays, simultaneous assessments, expired/cross-client/cross-project references fail. A held step can be retried after correction. Use witness_step for the final receipt, assess_task for one task. No filesystem or host lock. ${GUIDE_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { guideId: { type: "string" }, stepId: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, lang: langSchema }, required: ["guideId", "stepId", "reply"], additionalProperties: false }, annotations: readOnly("Check the current step before advancing"),
+    description: `After prepare_guide, assess only the current step before requesting the next. Returns hold, next-step or declared-file-steps-passed, currentStep, blockers, reports and releaseAsCompleted=false. Re-reads all earlier file conditions; runtime checks remain not-run and hold progression. Skips, replays, simultaneous assessments, expired/cross-client/cross-project references fail. A held step can be retried after correction. Use witness_step for the final receipt, assess_task for one task. No filesystem or host lock. ${BRIEF_NOTE} ${GUIDE_BOUNDARY}`,
+    inputSchema: { type: "object", properties: { guideId: { type: "string" }, stepId: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, lang: langSchema, brief: briefSchema }, required: ["guideId", "stepId", "reply"], additionalProperties: false }, annotations: readOnly("Check the current step before advancing"),
   },
   {
     name: "prepare_answer",
@@ -73,35 +77,36 @@ export const MCP_TOOLS = [
   },
   {
     name: "prepare_task",
-    description: `Before changing a specific project, bind the person's unchanged words, a literal scope quote, named context files (including the existing project map when present), and explicit literal file conditions. Requires the server's explicit --dir. Returns a taskId, file-read hashes and the bound scope; no file contents. Missing, linked, secret-like or oversized context files are refused. Limits: 12 context files, 20 conditions, 128 KiB/file, 32 RAM tasks, 30-minute expiry. Conditions are your declared tests, not proof of the person's intent. Use understand/check_reading for unclear intent first; use assess_task after work. No network, model call, script execution or file changes. ${CHECKPOINT_BOUNDARY}`,
+    description: `Before changing a specific project, bind the person's unchanged words, a literal scope quote, named context files (including the existing project map when present), and explicit literal file conditions. Requires the server's explicit --dir. Returns a taskId, file-read hashes and the bound scope; no file contents. Missing, linked, secret-like or oversized context files are refused. Limits: 12 context files, 20 conditions, 128 KiB/file, 32 RAM tasks, 30-minute expiry. Conditions are your declared tests, not proof of the person's intent. Use understand/check_reading for unclear intent first; use assess_task after work. No network, model call, script execution or file changes. ${BRIEF_NOTE} ${CHECKPOINT_BOUNDARY}`,
     inputSchema: { type: "object", properties: {
       task: { type: "object", additionalProperties: false, required: ["words", "scopeQuote", "contextFiles", "conditions", "runtimeChecks"], properties: {
         words: { type: "string", minLength: 1, maxLength: 12000 }, scopeQuote: { type: "string", minLength: 1, maxLength: 2000 },
         contextFiles: { type: "array", minItems: 1, maxItems: 12, items: { type: "string" } },
         conditions: { type: "array", minItems: 1, maxItems: 20, items: { type: "object", required: ["id", "path", "contains", "present"], additionalProperties: false, properties: { id: { type: "string" }, path: { type: "string" }, contains: { type: "string", minLength: 1, maxLength: 2000 }, present: { type: "boolean" } } } },
         runtimeChecks: { type: "array", maxItems: 12, items: { type: "string", minLength: 1, maxLength: 500 } }
-      } }
+      } },
+      brief: briefSchema,
     }, required: ["task"], additionalProperties: false }, annotations: readOnly("Bind a specific task and inspect context"),
   },
   {
     name: "assess_task",
-    description: `After prepare_task and before reporting delivery, re-read that task's context and condition files. Returns status hold or file-conditions-passed, fresh hashes, changed context, exact condition results, pending runtime checks, wording findings, nameMatch and draftReply (always a draft). The bound original words also feed the name match of check_reply: when they carry a limiting word, a name with an inner capital that the draft uses and that stands neither in those words nor in ${MEMORY_FILE} is a scope finding and holds; nameMatch says checked, no-limit or not-run-words-too-long. A missing file never passes a negative condition. Any claimed whole-task completion is held: releaseAsCompleted is always false. A clean word check never proves truth. Task references are bound to this client and directory and expire in 30 minutes; invalid arguments or references fail. Use check_reply for conversation wording without project evidence. No scripts, browser, network or writes. ${CHECKPOINT_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { taskId: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, claimsComplete: { type: "boolean", description: "True when your draft claims the whole task is complete. Such claims cannot be supported by literal file checks." }, lang: langSchema }, required: ["taskId", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess evidence before reporting delivery"),
+    description: `After prepare_task and before reporting delivery, re-read that task's context and condition files. Returns status hold or file-conditions-passed, fresh hashes, changed context, exact condition results, pending runtime checks, wording findings, nameMatch and draftReply (always a draft). The bound original words also feed the name match of check_reply: when they carry a limiting word, a name with an inner capital that the draft uses and that stands neither in those words nor in ${MEMORY_FILE} is a scope finding and holds; nameMatch says checked, no-limit or not-run-words-too-long. A missing file never passes a negative condition. Any claimed whole-task completion is held: releaseAsCompleted is always false. A clean word check never proves truth. Task references are bound to this client and directory and expire in 30 minutes; invalid arguments or references fail. Use check_reply for conversation wording without project evidence. No scripts, browser, network or writes. ${BRIEF_NOTE} ${CHECKPOINT_BOUNDARY}`,
+    inputSchema: { type: "object", properties: { taskId: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, claimsComplete: { type: "boolean", description: "True when your draft claims the whole task is complete. Such claims cannot be supported by literal file checks." }, lang: langSchema, brief: briefSchema }, required: ["taskId", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess evidence before reporting delivery"),
   },
   {
     name: "prepare_contract",
-    description: `Before the first edit of a specific project task, bind a work contract: the task (same shape as prepare_task), mayChange (1-12 files released for change; a file that does not exist yet is allowed) and mustStay (0-12 files that must not change). Context files not released count as protected. Use it instead of prepare_task whenever the person limited where work may happen; use prepare_task when no file boundary matters. Requires the server's explicit --dir. Returns contractRef, contractId, snapshotCode and the hashes of all named files; no file contents. Overlapping lists, condition files named nowhere, missing protected files, links, secret-like or oversized files are refused. Limits: 128 KiB/file, 16 RAM contracts, 30-minute expiry. No network, model call, script execution or file changes. ${CONTRACT_BOUNDARY}`,
+    description: `Before the first edit of a specific project task, bind a work contract: the task (same shape as prepare_task), mayChange (1-12 files released for change; a file that does not exist yet is allowed) and mustStay (0-12 files that must not change). Context files not released count as protected. Use it instead of prepare_task whenever the person limited where work may happen; use prepare_task when no file boundary matters. Requires the server's explicit --dir. Returns contractRef, contractId, snapshotCode and the hashes of all named files; no file contents. Overlapping lists, condition files named nowhere, missing protected files, links, secret-like or oversized files are refused. Limits: 128 KiB/file, 16 RAM contracts, 30-minute expiry. No network, model call, script execution or file changes. ${BRIEF_NOTE} ${CONTRACT_BOUNDARY}`,
     inputSchema: { type: "object", properties: { contract: { type: "object", additionalProperties: false, required: ["task", "mayChange"], properties: {
       task: { type: "object", description: "The prepare_task object: words, scopeQuote, contextFiles, conditions, runtimeChecks." },
       mayChange: { type: "array", minItems: 1, maxItems: 12, items: { type: "string" } },
       mustStay: { type: "array", maxItems: 12, items: { type: "string" } },
       review: { type: "object", description: "Optional pre-bound reading, confirmed: true (caller-reported), and answerPlan with exactly the task words and literal requirements. Unresolved questions or reading warnings are refused." }
-    } } }, required: ["contract"], additionalProperties: false }, annotations: readOnly("Bind a work contract before edits"),
+    } }, brief: briefSchema }, required: ["contract"], additionalProperties: false }, annotations: readOnly("Bind a work contract before edits"),
   },
   {
     name: "assess_contract",
-    description: `After prepare_contract and before reporting delivery, re-read every named file. With a pre-bound review, supply answer (the assess_answer submission: exact same reply, coverage and classified claims with named local sources); missing evidence holds, mismatched reply or unbound sources fail. Confirmation and claim classifications remain caller-reported, not truth certification. Returns status hold or contract-conditions-passed, per-file status (unchanged, changed, created, removed, unreadable), condition results, pending runtime checks, wording findings, blockers, draftReply (always a draft) and lessons: proposed rule lines with the command the person can run to store one in TRONM.md; TRONM itself writes nothing. Any changed, removed or unreadable protected file holds, as does claimed completion with no released file changed; releaseAsCompleted is always false. References are bound to this client and directory and expire in 30 minutes; invalid arguments or references fail. Use witness_step last for a receipt; pass it the same contractRef to have the result printed in the receipt. No scripts, browser, network or writes. ${CONTRACT_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { answer: { type: "object", description: "Answer submission required when review was bound; otherwise refused." }, contractRef: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, claimsComplete: { type: "boolean", description: "True when your draft claims the whole task is complete." }, lang: langSchema }, required: ["contractRef", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess the contract before reporting delivery"),
+    description: `After prepare_contract and before reporting delivery, re-read every named file. With a pre-bound review, supply answer (the assess_answer submission: exact same reply, coverage and classified claims with named local sources); missing evidence holds, mismatched reply or unbound sources fail. Confirmation and claim classifications remain caller-reported, not truth certification. Returns status hold or contract-conditions-passed, per-file status (unchanged, changed, created, removed, unreadable), condition results, pending runtime checks, wording findings, blockers, draftReply (always a draft) and lessons: proposed rule lines with the command the person can run to store one in TRONM.md; TRONM itself writes nothing. Any changed, removed or unreadable protected file holds, as does claimed completion with no released file changed; releaseAsCompleted is always false. References are bound to this client and directory and expire in 30 minutes; invalid arguments or references fail. Use witness_step last for a receipt; pass it the same contractRef to have the result printed in the receipt. No scripts, browser, network or writes. ${BRIEF_NOTE} ${CONTRACT_BOUNDARY}`,
+    inputSchema: { type: "object", properties: { answer: { type: "object", description: "Answer submission required when review was bound; otherwise refused." }, contractRef: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, claimsComplete: { type: "boolean", description: "True when your draft claims the whole task is complete." }, lang: langSchema, brief: briefSchema }, required: ["contractRef", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess the contract before reporting delivery"),
   },
   {
     name: "understand",
@@ -184,12 +189,43 @@ export const MCP_TOOLS = [
     }, required: ["reply"], additionalProperties: false },
     annotations: readOnly("Issue a step receipt for a reply"),
   },
+  {
+    name: "read_closing",
+    description: `At the START of a session, read the closing the person saved at the end of the last one (${HANDOVER_FILE} in the server's --dir, written by the person with "tronm handover --write"). Call it once before you work when the person says they are continuing earlier work; use working_agreement for the standing rules of ${MEMORY_FILE}, which this tool does not read. Returns status "none" when no closing is saved, otherwise status "intact" or "changed", date, lang, the recorded SHA-256 prefix and text. The text tells you to restate where things stand and wait for the person's confirmation: do that. "changed" means the text no longer matches the value recorded when it was written; treat every statement in it as unchecked and ask before acting on it. The automatic start without confirmation is the person's own terminal option (tronm resume --auto) and is not offered here. Requires the server's explicit --dir; a file TRONM did not write, a link or a file above ${HANDOVER_LIMITS.file} bytes fails. The text holds the person's own statements; no tool verified them, and the comparison notices a later text change only. This tool cannot save a closing: no tool here writes a file. ${BOUNDARY}`,
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: readOnly("Read the saved closing of the last session"),
+  },
+  {
+    name: "suggest_context",
+    description: `Before prepare_task or prepare_contract, find out which files the person named: pass their unchanged words and get the project files written in them by project-relative path, in order of mention, with ${MEMORY_FILE} first when it exists. Returns files [{path, bytes, sha256}], contextFiles (ready for prepare_task), totalBytes, skipped [{name, reason, meaning}] and confirmed: false; never file contents. Show the list to the person and read only what they accept; TRONM cannot check that you did. Limits: ${CONTEXT_LIMITS.files} files, ${CONTEXT_LIMITS.total} bytes in total, ${CONTEXT_LIMITS.words} characters of words; what does not fit is listed under skipped. Hidden, secret-like, dependency and linked files and unsupported types are refused; a bare name that is not a path from the project top is not found, because no directory is listed. Requires the server's explicit --dir; empty or oversized words fail. Use understand when the words are unclear; this tool does not interpret them. ${CONTEXT_BOUNDARY} ${BOUNDARY}`,
+    inputSchema: { type: "object", properties: { words: { type: "string", minLength: 1, maxLength: CONTEXT_LIMITS.words, description: "The person's words exactly as written, unchanged." } }, required: ["words"], additionalProperties: false },
+    annotations: readOnly("Propose context files named in the words"),
+  },
 ] as const;
 
 export interface ToolResult { content: Array<{ type: "text"; text: string }>; structuredContent?: Record<string, unknown>; isError?: boolean }
 const failure = (message: string): ToolResult => ({ isError: true, content: [{ type: "text", text: message }] });
-/** Text-only clients receive the same payload as structured ones. */
-const result = (payload: Record<string, unknown>): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(payload, null, 2) }], structuredContent: payload });
+/** Texts the caller passed in and already holds. In a brief result they are named by length and hash instead of being sent back. */
+const ECHOED = ["originalWords", "draftReply", "words"];
+interface Omitted { field: string; characters: number; sha256: string }
+function withoutEchoes(value: unknown, omitted: Omitted[], path = ""): unknown {
+  if (Array.isArray(value)) return value.map((item, i) => withoutEchoes(item, omitted, `${path}[${i}]`));
+  if (!isRecord(value)) return value;
+  const slim: Record<string, unknown> = {};
+  for (const [key, inner] of Object.entries(value)) {
+    const field = path ? `${path}.${key}` : key;
+    if (ECHOED.includes(key) && typeof inner === "string") omitted.push({ field, characters: inner.length, sha256: createHash("sha256").update(inner).digest("hex").slice(0, 12) });
+    else slim[key] = withoutEchoes(inner, omitted, field);
+  }
+  return slim;
+}
+/** Text-only clients receive the same payload as structured ones. `brief` changes which texts are sent back, never a check result. */
+const result = (payload: Record<string, unknown>, brief = false): ToolResult => {
+  if (!brief) return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }], structuredContent: payload };
+  const omitted: Omitted[] = [];
+  const slim = { ...(withoutEchoes(payload, omitted) as Record<string, unknown>), omitted };
+  return { content: [{ type: "text", text: JSON.stringify(slim) }], structuredContent: slim };
+};
 
 function fields(input: unknown, allowed: readonly string[]): Record<string, unknown> {
   if (!isRecord(input) || Object.keys(input).some(key => !allowed.includes(key))) throw new Error("Invalid tool arguments.");
@@ -222,31 +258,35 @@ export async function callTool(name: string, input: unknown, context: McpContext
   try {
     switch (name) {
       case "draft_guide": { const a = fields(input, ["words"]); return result(guideRequest(str(a["words"], "words"))); }
-      case "prepare_guide": { const a = fields(input, ["plan"]); if (!context.directory) throw new Error("An explicit --dir is required."); return result(await guidesFor(context).prepare(context.directory, a["plan"])); }
-      case "assess_guide_step": { const a = fields(input, ["guideId", "stepId", "reply", "lang"]); if (!context.directory) throw new Error("An explicit --dir is required."); return result(await guidesFor(context).assess(context.directory, str(a["guideId"], "guideId"), str(a["stepId"], "stepId"), str(a["reply"], "reply"), await readMemory(context.directory), langOf(a["lang"]))); }
+      case "prepare_guide": { const a = fields(input, ["plan", "brief"]); const brief = flag(a["brief"], "brief"); if (!context.directory) throw new Error("An explicit --dir is required."); return result(await guidesFor(context).prepare(context.directory, a["plan"]), brief); }
+      case "assess_guide_step": { const a = fields(input, ["guideId", "stepId", "reply", "lang", "brief"]); const brief = flag(a["brief"], "brief"); if (!context.directory) throw new Error("An explicit --dir is required."); return result(await guidesFor(context).assess(context.directory, str(a["guideId"], "guideId"), str(a["stepId"], "stepId"), str(a["reply"], "reply"), await readMemory(context.directory), langOf(a["lang"])), brief); }
       case "prepare_answer": { const a = fields(input, ["plan"]); return result(await answersFor(context).prepare(context.directory, a["plan"])); }
       case "assess_answer": { const a = fields(input, ["answerId", "submission", "lang"]); return result(await answersFor(context).assess(context.directory, str(a["answerId"], "answerId"), a["submission"], langOf(a["lang"]))); }
       case "prepare_task": {
-        const a = fields(input, ["task"]);
+        const a = fields(input, ["task", "brief"]);
+        const brief = flag(a["brief"], "brief");
         if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
-        return result(await checkpointFor(context).prepare(context.directory, a["task"]));
+        return result(await checkpointFor(context).prepare(context.directory, a["task"]), brief);
       }
       case "assess_task": {
-        const a = fields(input, ["taskId", "reply", "claimsComplete", "lang"]);
+        const a = fields(input, ["taskId", "reply", "claimsComplete", "lang", "brief"]);
+        const brief = flag(a["brief"], "brief");
         if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
         if (typeof a["claimsComplete"] !== "boolean") throw new Error("claimsComplete is required.");
-        return result(await checkpointFor(context).assess(context.directory, str(a["taskId"], "taskId"), str(a["reply"], "reply"), a["claimsComplete"], await readMemory(context.directory), langOf(a["lang"])));
+        return result(await checkpointFor(context).assess(context.directory, str(a["taskId"], "taskId"), str(a["reply"], "reply"), a["claimsComplete"], await readMemory(context.directory), langOf(a["lang"])), brief);
       }
       case "prepare_contract": {
-        const a = fields(input, ["contract"]);
+        const a = fields(input, ["contract", "brief"]);
+        const brief = flag(a["brief"], "brief");
         if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
-        return result(await contractsFor(context).prepare(context.directory, a["contract"]));
+        return result(await contractsFor(context).prepare(context.directory, a["contract"]), brief);
       }
       case "assess_contract": {
-        const a = fields(input, ["contractRef", "reply", "claimsComplete", "lang", "answer"]);
+        const a = fields(input, ["contractRef", "reply", "claimsComplete", "lang", "answer", "brief"]);
+        const brief = flag(a["brief"], "brief");
         if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
         if (typeof a["claimsComplete"] !== "boolean") throw new Error("claimsComplete is required.");
-        return result(await contractsFor(context).assess(context.directory, str(a["contractRef"], "contractRef"), str(a["reply"], "reply"), a["claimsComplete"], await readMemory(context.directory), langOf(a["lang"]), a["answer"]));
+        return result(await contractsFor(context).assess(context.directory, str(a["contractRef"], "contractRef"), str(a["reply"], "reply"), a["claimsComplete"], await readMemory(context.directory), langOf(a["lang"]), a["answer"]), brief);
       }
       case "understand": {
         const a = fields(input, ["words"]);
@@ -311,6 +351,19 @@ export async function callTool(name: string, input: unknown, context: McpContext
         const { witness, drift } = await issueWitness({ ...probe, session: nextStep(context), ...(report ? { contract: async () => report } : {}) });
         return result({ receipt: renderWitness(witness, lang), code: witness.code, session: witness.session, step: witness.step, time: witness.time, replySha256: witness.reply.sha256, memory: witness.memory.state, files: witness.files.map(f => ({ path: f.path, sha256: f.sha256 })), findings: drift.findings.map(f => ({ kind: f.kind, meaning: DRIFT_TEXT[f.kind], quote: f.quote, entry: f.entry })), scope: drift.scope, correction: drift.followUp, ...(report ? { contractStatus: report.status, contractBlockers: report.blockers } : {}), next: "Append the receipt lines unchanged below the reply you checked, as plain text. If you change the reply, call witness_step again. A step without a receipt was not witnessed; do not claim otherwise." });
       }
+      case "read_closing": {
+        fields(input, []);
+        if (!context.directory) throw new Error(`An explicit --dir is required to read ${HANDOVER_FILE}.`);
+        const saved = await readHandover(context.directory);
+        if (!saved) return result({ status: "none", note: `No ${HANDOVER_FILE} in the project directory. The person saves one with: tronm handover --done "…" --next "…" --write`, next: "Ask the person where the work stands, or call working_agreement. Do not invent an earlier state." });
+        return result({ status: saved.intact ? "intact" : "changed", date: saved.date, lang: saved.lang, recordedSha256: saved.recorded.slice(0, 12), text: saved.text, note: "The person's own statements; no tool verified them, and things may have changed since. The comparison notices a later change of the text, not a change of text and recorded value together.", next: saved.intact ? "Restate in at most three sentences where things stand and what the next step is, then wait for the person's confirmation before you work." : "The text was changed after it was saved. Tell the person so, treat every statement in it as unchecked and ask before you act on it." });
+      }
+      case "suggest_context": {
+        const a = fields(input, ["words"]);
+        if (!context.directory) throw new Error("An explicit --dir is required for project evidence.");
+        const proposal = await suggestContext(context.directory, str(a["words"], "words"));
+        return result({ ...proposal, skipped: proposal.skipped.map(item => ({ ...item, meaning: SKIP_TEXT[item.reason] })), next: proposal.files.length ? "Show this list to the person. Read only the files they accept, then pass them as contextFiles to prepare_task or prepare_contract." : "The words name no readable project file by its path. Ask the person which files matter; do not search the project on your own." });
+      }
       default: return failure("Unknown tool.");
     }
   } catch (error) { return failure(error instanceof Error ? error.message : "Local processing failed."); }
@@ -318,7 +371,7 @@ export async function callTool(name: string, input: unknown, context: McpContext
 
 export interface RpcReply { jsonrpc: "2.0"; id: string | number | null; result?: unknown; error?: { code: number; message: string } }
 const VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18"];
-export const MCP_INSTRUCTIONS = `TRONM helps you understand what a person means before you work, and keeps your reply honest. When a request is short, unordered or open to several readings, call understand and then check_reading before you start. For software work call plan_software and then check_plan. In long work call working_agreement at the start and check_reply before an important reply. For multi-step project work with --dir, call draft_guide and prepare_guide before edits, then assess_guide_step in order; only declared file conditions are measured and runtime checks hold progression. For a specific project change with --dir, call prepare_task before work and assess_task before reporting it; a held draft is not delivery approval. When the person wants to see that TRONM took part in a step, call witness_step on the final reply and append its receipt unchanged; never write a receipt yourself. Do not replace existing project maps with generic advice. ${BOUNDARY}`;
+export const MCP_INSTRUCTIONS = `TRONM helps you understand what a person means before you work, and keeps your reply honest. When a request is short, unordered or open to several readings, call understand and then check_reading before you start. For software work call plan_software and then check_plan. In long work call working_agreement at the start and check_reply before an important reply. For multi-step project work with --dir, call draft_guide and prepare_guide before edits, then assess_guide_step in order; only declared file conditions are measured and runtime checks hold progression. For a specific project change with --dir, call prepare_task before work and assess_task before reporting it; a held draft is not delivery approval. When the person continues earlier work and the server has --dir, call read_closing first, restate the state and wait for their confirmation. Before binding a task, suggest_context lists the files their words name; show the list and read only what they accept. In long work pass brief: true to the prepare_/assess_ tools so texts you already hold are not sent back. When the person wants to see that TRONM took part in a step, call witness_step on the final reply and append its receipt unchanged; never write a receipt yourself. Do not replace existing project maps with generic advice. ${BOUNDARY}`;
 
 export async function handle(input: unknown, context: McpContext): Promise<RpcReply | null> {
   const valid = isRecord(input) && input["jsonrpc"] === "2.0" && typeof input["method"] === "string" &&

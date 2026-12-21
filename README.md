@@ -6,18 +6,41 @@
 
 [Watch the local example](#see-it-in-20-seconds) · [Source and feedback](https://github.com/PromptAudit-SaaS/tronm/issues)
 
+**In a long AI session the agreement wears off: a rule from the start is dropped, a file you said to leave alone gets rewritten, and the task is reported as done.** TRONM is a local check for exactly that.
+
+**It can show this because** it binds your exact words and the SHA-256 of every file you name *before* the AI edits, and re-reads them afterwards. That is plain local code, not a second AI watching the first. It reports what changed; it does not block the write.
+
+| What you will ask first | What the source does |
+| --- | --- |
+| Does it phone home? | No telemetry. A network call happens only with `--ask`, or on a click on the local page `tronm ui` when you configured a model, and then only to the model address you set yourself (`TRONM_API_URL`). |
+| Does it cost tokens? | The checks call no model. Only `--ask`, or a click on the local page when a model is configured, sends text to that model. In an AI client, TRONM's tool results are part of that conversation like any other tool's; from the 0.14.0 source on, `brief: true` leaves out the texts the AI passed in. |
+| Does it change my files? | Nothing is written without `--write`, and then only `TRONM.md`, `HANDOVER.md` and its own marked section in one rule file. |
+| What do I have to trust? | MIT, zero runtime dependencies, Node 22+. The checks are word patterns, literal quotes and hashes you can recompute (`tronm witness --verify`). |
+
+Try it without installing anything or touching a project (published 0.13.1; fixed fictional input, no model, no network call by TRONM):
+
+```sh
+npx --package @promptaudit/tronm tronm demo
+```
+
+What it is not: it does not understand your task, verify facts, run your tests or make a model obey. The [boundaries](#boundaries) are part of the product.
+
 **Say it in your own words. TRONM helps the AI understand what you mean — and keeps the work honest afterwards.**
 **From Vibe Coding to Craft Coding:** keep the speed of AI-assisted building, without letting prompt drift or silent rewrites break your project.
 
 People should not have to talk like machines. A child with typos, a craftsman in a hurry, someone who is annoyed, an expert: each writes the way they write. TRONM sits between those words and the AI that does the work. It is a tool for the AI as much as for the person.
 
-MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask`.
+MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask` or click on the local page with your own model configured.
 
-> **Status: open-source preview 0.13.1, MIT licensed.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.1, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: open-source preview, MIT licensed. Source candidate 0.14.0; latest published version 0.13.1.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.13.1, 19 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
 0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
 
 0.13.1 changes no behaviour: it adds the `mcpName` ownership marker to the package manifest and a [`server.json`](server.json) descriptor, both required for a listing in the official MCP Registry. 0.13.1 was published on npm on 19 December 2026 and installed from npm in an empty directory (version and sixteen MCP tools checked). The official MCP Registry accepted it the same day: its API returned `io.github.PromptAudit-SaaS/tronm` 0.13.1 with status `active` and `isLatest: true` ([Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.PromptAudit-SaaS/tronm)). A Registry listing is neither a certification nor an entry in an AI client's own directory.
+
+0.14.0 (source candidate, not published on npm or in the MCP Registry) adds the saved closing: `tronm handover --write` stores the closing of a session as `HANDOVER.md`, `tronm resume` prints it for the next session after comparing it with the SHA-256 recorded when it was written, and `--auto` is the optional mode without the confirmation step. Checked with the package tests and one hand run of the built CLI; no AI-client session was run with it, and whether it shortens re-entry or reduces lost context was not measured.
+
+The same source candidate adds three things for long sessions: `tronm context` proposes the files your own words name as the context of one task (`--auto` accepts the list without the question); the AI-client connection gets two read-only tools, `read_closing` and `suggest_context`, eighteen in total (the published 0.13.1 has sixteen); and the `prepare_`/`assess_` tools take `brief: true`, which leaves out the words and the reply the AI passed in. Checked with the package tests, one hand run of the built CLI in a terminal and one run of the built connection as a process; no AI-client session was run with them, and no effect on answer quality or on a model's context use was measured.
 
 ## See it in 20 seconds
 
@@ -25,10 +48,10 @@ MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent any
 
 A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
 
-The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.13.1, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
+The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.14.0, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
 
 ```text
-# TRONM 0.13.1, built from source. `tronm` stands for `node dist/cli.js`.
+# TRONM 0.14.0, built from source. `tronm` stands for `node dist/cli.js`.
 # Fictional three-file project. Complete output of both commands (stdout, then stderr).
 
 $ cat words.txt
@@ -41,14 +64,14 @@ Bound. Keep this snapshot outside the project and pass it back after the work. N
 
 $ tronm witness reply.md --dir . --contract ../snapshot.json --words words.txt
 🔴 TRONM · Work contract held · Revise
-TRONM step receipt [v7] · 0.13.1 · 2026-12-19T04:46:13Z
+TRONM step receipt [v7] · 0.14.0 · 2026-12-21T00:47:18Z
 Status: Address contract hold reasons · task content not reviewed · Reply and check data bound.
 Reply: 4ef5bde18751 · 36 characters
 Word check: no finding
 Project memory: not present
 Task words: adcf4bd83ea1 · 67 characters · 1 limiting statement(s)
-Work contract: 29cac6e748dd · snapshot 007c6c40718c · held · 1 hold reason(s)
-Code: 7a3221c42cf440fd
+Work contract: 29cac6e748dd · snapshot 4bb0bd8fa35b · held · 1 hold reason(s)
+Code: db360bc1a0214527
 Evidence: Records the local word-check result and binds this reply and the named file snapshots with SHA-256. Scope: wording and text/file matching; factual review is separate. Task limit: only a name match against the passed words; drift without a new name written with an inner capital is not found. The contract result comes from re-reading the files named in the contract at that moment; unnamed files are not covered and no write was blocked. Check it yourself: tronm witness <file with reply and receipt> --verify
 ✕ Work contract held · Revise: 1 hold reason(s) in the named contract files need attention.
 Name match against the limiting statement ran. It sees names written with an inner capital only, not topics.
@@ -143,8 +166,8 @@ See [Contributing to TRONM](CONTRIBUTING.md) for the proposed review-and-retest 
 | Prepare | `tronm research`, `tronm law` | A research order in three depths with source rules, and a legal-scope order built from the places you declare. |
 | Check | `tronm check`, `tronm tune`, `tronm heal`, `tronm ship` | A review of an AI answer against the order (backed / claimed / deviation), prompt hints, conservative JSON repair, read-only project observations. |
 | Steer | `tronm anchor`, `tronm drift` | A standing working agreement for a long AI session, built from `TRONM.md` (what is settled, what is rejected, how to answer), and a local word check of one AI reply against it, with the correction to send back. |
-| Close | `tronm handover` | The closing of a working session: what is finished and how it was checked, what is open, what must not change, the next step. With `--online`, twelve security points where only "checked, with evidence" counts as checked. The result is the text that starts the next session. |
-| Connect an AI | `tronm mcp` | A local connection for AI clients that speak the Model Context Protocol, for example Claude Desktop: the AI itself calls TRONM before it works. Sixteen read-only tools; no model call, no network, no file change. |
+| Close and re-enter | `tronm handover`, `tronm resume` | The closing of a working session: what is finished and how it was checked, what is open, what must not change, the next step. With `--online`, twelve security points where only "checked, with evidence" counts as checked. The result is the text that starts the next session; with `--write` it is saved as `HANDOVER.md`, and `tronm resume` prints it again for the next session instead of the old chat. |
+| Connect an AI | `tronm mcp` | A local connection for AI clients that speak the Model Context Protocol, for example Claude Desktop: the AI itself calls TRONM before it works. Sixteen read-only tools in the published 0.13.1 (eighteen in the 0.14.0 source); no model call, no network, no file change. |
 | Show the step | `tronm witness` | A step receipt for one reply: a few lines stating the word-check result and hashes of the exact text and the named files, which anyone can recompute with `--verify`. It records one call, not who made it. |
 | Remember | `tronm memory` | One plain file, `TRONM.md`, with rules, decisions, rejected ideas, done and open points, and a re-entry text for the next AI session. |
 
@@ -313,8 +336,10 @@ tronm ui [--port <n>] [--dir <d>] [--write]
 tronm architect [file] [--existing <file>] [--limits <text>] [--online] [--reply <file> | --ask] [--lang <en|de>] [--json]
 tronm order [idea file] --goal <text> --first <text> --accept <text> [--not <text>] [--online] [--lang <en|de>]
 tronm check <order> <answer> [--reply <file> | --ask] [--json]
-tronm handover --done <text> --open <text> --next <text> [--project <text>] [--decisions <text>] [--keep <text>] [--online --checks <file>] [--lang <en|de>]
+tronm handover --done <text> --open <text> --next <text> [--project <text>] [--decisions <text>] [--keep <text>] [--online --checks <file>] [--lang <en|de>] [--dir <d>] [--write [--auto]]
 tronm handover --template [--lang <en|de>]
+tronm resume [--dir <d>] [--auto]
+tronm context [words file] --dir <d> [--auto] [--lang <en|de>] [--json]
 tronm research <quick|deep|expert> [file]
 tronm law [file] --operator <place> --markets <places> [--users <kind>]
 tronm memory [show|brief] [--dir <d>]
@@ -360,6 +385,46 @@ tronm handover --done "…" --next "…" --online --checks checks.json
 
 The text is built from your statements only; TRONM looks at no file of the project. A point marked "checked" without a note counts as "no evidence". The SHA-256 printed with it shows whether the text was changed later and nothing else.
 
+### Saving the closing and starting the next session from it (0.14.0)
+
+A long chat carries its whole history along. The saved closing is the alternative: the next session starts from a short text you stated yourself, not from the old conversation.
+
+```sh
+tronm handover --done "…" --open "…" --next "…" --keep "…" --dir /path/to/project --write
+tronm resume --dir /path/to/project            # next session: print the saved closing for your AI
+```
+
+- `--write` prints the text, asks in the terminal whether to save it, and then writes `HANDOVER.md` in that directory. One closing is kept; a new one replaces it. Without `--write` nothing is saved, as before.
+- `tronm resume` reads that one file, compares the text with the SHA-256 recorded in its second line and prints the text. If they differ, it says so, puts a warning line for the AI above the text and ends with exit code 2.
+- A `HANDOVER.md` that TRONM did not write, a link, or a file above 64 KiB is refused and left as it is.
+
+**Optional: automatic mode (`--auto`).** The default asks you at two places: before the file is saved, and in the text itself, which tells the next AI to restate where things stand and wait for your confirmation. Once you have seen that the closings are right, `--auto` removes both stops:
+
+```sh
+tronm handover --done "…" --next "…" --dir /path/to/project --write --auto   # save without the question
+tronm resume --dir /path/to/project --auto                                  # the AI is told to start the next step directly
+```
+
+What `--auto` does not change: nothing is saved without `--write`; an incomplete closing is not saved; what you listed as not to change, the open points and the limit to the next step stay in the text word for word; a text that no longer matches its recorded SHA-256 is not printed at all in automatic mode. Without a terminal (a script, a pipe) `--write` needs `--auto`, because nobody could answer the question.
+
+Limits: the SHA-256 stands in the same file as the text. It notices a text changed afterwards, not someone who changes the text and the recorded value together; it is not a seal and proves nothing about the project. "Start without waiting" is a sentence in a text: TRONM cannot make a model follow it or stop it. `tronm resume` does not read `TRONM.md`; for the standing agreement of a long session use `tronm anchor` as well. Through the AI-client connection (`tronm mcp --dir`) the tool `read_closing` returns the same saved text with its state; it never returns the automatic start and cannot save a closing, because no tool of the connection writes a file.
+
+### Context for one task: only the files you named (0.14.0)
+
+An AI that reads half the project before it starts fills its context with files the task does not need. `tronm context` turns the question around: which files did *you* name?
+
+```sh
+tronm context words.txt --dir /path/to/project          # proposal, then one question in the terminal
+tronm context words.txt --dir /path/to/project --auto   # accept the list without the question
+tronm context words.txt --dir /path/to/project --json   # the proposal only
+```
+
+- It takes the file names written in your words by their path from the project top, in order of mention, with `TRONM.md` first when it exists, and reads each one for size and SHA-256 through the same reader as the checkpoints. It prints no file content.
+- At most 12 files and 131'072 bytes in total. What does not fit, does not exist, is a link, looks like a secret, is hidden or has an unsupported type is listed with its reason and left out.
+- After your yes it prints the context order for your AI: read these files, in this order, and no further one without saying which and what for. `--auto` skips only the question; the limits and refusals are the same. Without a terminal the list is accepted only with `--auto`.
+
+Limits: this is a name match, not an understanding of the task. TRONM lists no directory, so `webhook.js` is found only when that is its path from the project top; a file you did not name is not proposed, and a named file may be irrelevant. The order is a text: TRONM cannot stop an AI tool from reading other files. Whether it reduces a model's context use or improves answers was not measured.
+
 ### Connecting an AI client (for example Claude Desktop)
 
 With `tronm mcp` the AI in your client uses TRONM itself: it writes the reading or the draft, and TRONM checks it locally before the AI starts working. You do not copy texts back and forth.
@@ -385,6 +450,33 @@ Without a source checkout, the published npm package starts the same server. The
 
 `npx` fetches the package from npm when it is not installed yet; the TRONM server itself opens no network connection. The server is also listed in the [Glama MCP directory](https://glama.ai/mcp/servers/PromptAudit-SaaS/tronm).
 
+#### Step by step in Claude Desktop
+
+TRONM is MIT licensed and asks for no account, key or payment of its own. You add it yourself as a local server; it does not have to be listed in Claude's own directory for that.
+
+1. Install [Node.js](https://nodejs.org) 22 or later. `npx` comes with it. Check with `node --version`.
+2. In Claude Desktop open Settings > Developer > Edit Config. This opens `claude_desktop_config.json` and creates it when it does not exist yet. The Model Context Protocol documentation names these locations:
+
+   | System | File |
+   | --- | --- |
+   | Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
+   | macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+
+3. Put this in the file. When it already has an `mcpServers` block, add only the `tronm` entry to it and keep the others:
+
+   ```json
+   { "mcpServers": { "tronm": { "command": "npx", "args": ["-y", "@promptaudit/tronm", "mcp"] } } }
+   ```
+
+4. Quit Claude Desktop completely and start it again.
+5. Ask in a new chat: "Which TRONM tools do you have?" The answer should list sixteen tools with the published 0.13.1 (eighteen when the server is built from this 0.14.0 source). Claude Desktop asks for your approval before a tool runs.
+
+Add `"--dir", "/path/to/your/project"` to `args` when the AI should read the `TRONM.md` of one project. The file is strict JSON: one missing quote or extra comma and the client starts no server.
+
+What was tried: in the owner's trials (17 and 19 December 2026) Claude Desktop listed the sixteen tools, called `understand` and `check_reading` and issued a step receipt with `witness_step`; the 19 December trial ran on an account without a paid plan and with TRONM 0.12.0 from a source copy. The `npx` entry above with 0.13.1 was not run in Claude Desktop, and macOS was not tried by hand. Which plans may use local servers is Anthropic's decision and can change.
+
+Clients that read the official MCP Registry find the same server as `io.github.PromptAudit-SaaS/tronm`. Claude's own directory is a separate listing by Anthropic; TRONM is not submitted there.
+
 | Tool | What the AI gets |
 | --- | --- |
 | `draft_guide` → `prepare_guide` → `assess_guide_step` | Draft small steps, bind literal requirements and check them in order. No host lock or runtime execution. |
@@ -394,6 +486,10 @@ Without a source checkout, the published npm package starts the same server. The
 | `working_agreement` | The standing agreement from `TRONM.md`, or the answering rules alone. |
 | `check_reply` | The word check of a draft reply before it is sent. |
 | `witness_step` | The step receipt for the final reply: word check, hashes, session and step number. The AI appends the lines unchanged. |
+| `read_closing` (0.14.0 source) | The closing you saved with `tronm handover --write`, with its state (intact or changed). The text tells the AI to restate the state and wait for you. Needs `--dir`. |
+| `suggest_context` (0.14.0 source) | The files your words name by path, with size and hash, within 12 files and 131'072 bytes; never contents. The AI is told to show you the list and read only what you accept. Needs `--dir`. |
+
+**Smaller tool results (`brief: true`, 0.14.0 source).** `prepare_task`, `assess_task`, `prepare_contract`, `assess_contract`, `prepare_guide` and `assess_guide_step` send back the task words and the reply the AI passed in. With `brief: true` those texts are replaced by their length and SHA-256 prefix under `omitted`; every check result, hash, blocker and boundary stays, and the default is the full result as before. Measured on one example (1'000 characters of words, a 2'000-character reply, one file condition): the `assess_task` result went from 3'853 to 824 characters. That is the size of one tool result, not a measurement of a model's context use or answer quality; the AI decides whether to pass the option.
 
 The existing agreement tools read `TRONM.md`. The optional task checkpoints also read explicitly named source files under the server's `--dir`; they return hashes and condition results, never file contents. No tool writes a file. It calls no model and opens no network connection; it needs no `TRONM_API_URL`. The AI decides when to call a tool: TRONM cannot make it do so, and `confirmed` in `check_reading` is what the AI reports about the person, not something TRONM can check.
 
@@ -644,7 +740,7 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - `tronm anchor` and `tronm drift` do not sit inside any AI tool. They cannot intercept, block or stop a reply; you (or a script of yours) pass the text in and send the correction back.
 - `tronm check` compares two texts. "Backed" means a basis is named in the answer, not that anyone verified it.
 - `tronm architect` writes an order from a model's draft and your statements. It read no project, ran no test and verified no proposal; the number hint finds invented figures, not a wrong design.
-- `tronm order` and `tronm handover` arrange what you state. They infer nothing and inspect nothing; the security points are a reminder list, not an audit.
+- `tronm order` and `tronm handover` arrange what you state. They infer nothing and inspect nothing; the security points are a reminder list, not an audit. `tronm resume` prints what was saved; it does not check whether the project still matches it.
 - `tronm law` assembles an order from the places you declare. TRONM contains no legal rules and gives no legal advice.
 - `tronm research` contains no research results; it tells an AI how to research and how to report limits.
 - `tronm ship` reads a fixed, bounded set of local files, never executes project scripts and never reads environment values. It names specialist tools (for example TruffleHog) without installing or running them. It is not an audit.

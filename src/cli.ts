@@ -2,7 +2,7 @@
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout, stderr, env } from "node:process";
 import { realpath, lstat } from "node:fs/promises";
-import { dirname, basename } from "node:path";
+import { dirname, basename, join } from "node:path";
 import { tune, heal, MAX_BYTES } from "./core";
 import { readLocal, ship } from "./ship";
 import { assembleIntentBrief, buildUnderstanding, intentRequest, parseReading, readingWarnings, renderReading, type IntentReply } from "./intent";
@@ -15,6 +15,7 @@ import { RULE_FILES, inspect, planRuleFile, ruleBlock, writeRuleFile } from "./g
 import { AnswerGates } from "./answer-gate";
 import { Guides, guideRequest } from "./guide";
 import { Checkpoints } from "./checkpoint";
+import { CONTEXT_BOUNDARY, CONTEXT_LIMITS, SKIP_TEXT, contextOrder, suggestContext } from "./context";
 import { assessContract, bindContract, blockerText } from "./contract";
 import { issueWitness, parseWitness, receiptSignal, renderSignal, renderWitness, verificationSignal, verifyWitness } from "./witness";
 import { conduct, type Ask } from "./run";
@@ -23,9 +24,10 @@ import { clientConfig, serve } from "./mcp";
 import { fileURLToPath } from "node:url";
 import { architectRequest, assembleBuildOrder, parseDraft } from "./architect";
 import { composeBrief } from "./communication";
+import { HANDOVER_FILE, automaticStart, readHandover, serializeHandover, writeHandover } from "./resume";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.13.1";
+export const VERSION = "0.14.0";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work
@@ -68,6 +70,11 @@ Check
   tronm checkpoint <task.json> --dir <d> --reply <file> [--yes] [--lang <en|de>]
                                        Read named source files and check declared literal conditions. --yes means the draft claims
                                        whole-task completion, which is held. JSON report; exit 2 on hold. No scripts or writes.
+  tronm context [words file] --dir <d> [--auto] [--lang <en|de>] [--json]
+                                       Which files does this task name? Proposes the project files written in your own words by
+                                       their path (${MEMORY_FILE} first when present): at most ${CONTEXT_LIMITS.files} files and ${CONTEXT_LIMITS.total} bytes in total, with
+                                       size and SHA-256, never contents. After you confirm in the terminal it prints the context
+                                       order for your AI; --auto accepts the list without that question. Lists no directory.
   tronm contract <contract.json> --dir <d> --bind
                                        BEFORE edits: record which files may change and which must stay, with their hashes.
                                        Prints a snapshot to keep (for example > /tmp/contract.snapshot.json); nothing is written.
@@ -112,9 +119,15 @@ Remember
   tronm memory close <number> [--dir <d>] [--write]    Move an open entry to done.
 
   tronm handover --done <text> --open <text> --next <text> [--project <text>] [--decisions <text>] [--keep <text>]
-      [--online --checks <file>] [--lang <en|de>]
+      [--online --checks <file>] [--lang <en|de>] [--dir <d>] [--write [--auto]]
                                        Closing of a working session: the re-entry text for the next one, from your own statements.
+                                       --write saves it as ${HANDOVER_FILE} in the directory after you confirm in the terminal;
+                                       --auto saves without that question (scripts, routine). An earlier closing is replaced.
   tronm handover --template [--lang <en|de>]         Print the security points of the closing as a file to fill in for --checks.
+  tronm resume [--dir <d>] [--auto]    Start of the next session: print the saved closing from ${HANDOVER_FILE} for your AI, after
+                                       comparing it with the SHA-256 recorded when it was written (exit 2 when it differs).
+                                       --auto prints it with the instruction to start the next step without waiting for your
+                                       confirmation, and prints nothing when the text differs. Limits and scope stay as written.
 
 Steer
   tronm anchor [--dir <d>] [--lang <en|de>]            Standing working agreement for a long AI session, built from ${MEMORY_FILE}.
@@ -130,11 +143,11 @@ Connect an AI client
   tronm mcp --config [--dir <d>]       Print the entry for the client's configuration file. Nothing is written.
 
 Input: a file, a pipe or one interactive line. Without --ask nothing is sent anywhere; without --write no file is changed.
---write changes only ${MEMORY_FILE} and TRONM's own marked section in the rule file you name; an existing rule file is backed up first.
+--write changes only ${MEMORY_FILE}, ${HANDOVER_FILE} and TRONM's own marked section in the rule file you name; an existing rule file is backed up first.
 Results go to stdout, notes to stderr. No telemetry. No guarantee of correctness, security or legal compliance.`;
 
 const VALUE_FLAGS = new Set(["--words", "--reply", "--answer", "--dir", "--operator", "--markets", "--users", "--port", "--lang", "--file", "--goal", "--first", "--accept", "--not", "--existing", "--limits", "--done", "--open", "--next", "--project", "--decisions", "--keep", "--checks", "--files", "--after", "--before", "--contract"]);
-const BOOLEAN_FLAGS = new Set(["--ask", "--skip", "--yes", "--json", "--write", "--strict", "--revise", "--online", "--template", "--config", "--verify", "--bind", "--help", "--version"]);
+const BOOLEAN_FLAGS = new Set(["--ask", "--skip", "--yes", "--json", "--write", "--strict", "--revise", "--online", "--template", "--config", "--verify", "--bind", "--auto", "--help", "--version"]);
 function parseArgs(argv: string[]) {
   const positional: string[] = [];
   const values = new Map<string, string>();
@@ -552,14 +565,25 @@ async function handover(args: Args) {
   const value = (flag: string) => args.values.get(flag) ?? "";
   const online = args.flags.has("--online");
   const checksFile = args.values.get("--checks");
+  const write = args.flags.has("--write"), auto = args.flags.has("--auto");
+  if (auto && !write) throw new Error("--auto belongs to --write: it saves the closing without the confirmation question.");
+  if (args.values.has("--dir") && !write) throw new Error(`--dir belongs to --write: it names the directory for ${HANDOVER_FILE}.`);
+  // Without a terminal nobody can answer the question; saving unasked needs the explicit --auto.
+  if (write && !auto && stdin.isTTY !== true) throw new Error(`Nothing was written: there is no terminal to confirm in. Run it without --write to read the text, or add --auto to save ${HANDOVER_FILE} without the question.`);
+  const directory = write ? await projectDirectory(args) : null;
   if (checksFile !== undefined && !online) throw new Error("--checks belongs to --online: the security points are added only when you say the work is online.");
   const result = composeHandover({ project: value("--project"), done: value("--done"), open: value("--open"), decisions: value("--decisions"), untouchable: value("--keep"), nextStep: value("--next"), online, checks: checksFile === undefined ? {} : await readChecks(checksFile) }, { date: today(), lang });
   if (!result.ready) {
     for (const question of result.questions) note(`Still missing: ${question}`);
     throw new Error("The closing is not complete. Add --done or --open, and --next; nothing was produced.");
   }
+  const content = directory === null ? null : await serializeHandover(result.prompt, today(), lang);
   stdout.write(`${result.prompt}\n`);
-  note("\nNothing was sent or written. These are your own statements; TRONM examined nothing.");
+  if (directory !== null && content !== null) {
+    const confirmed = auto || /^(y|yes|j|ja)$/i.test((await ask(`\nSave this text as ${HANDOVER_FILE} in ${directory}? An earlier closing there is replaced. [y/N] `)).trim());
+    if (confirmed) note(`\nWritten: ${await writeHandover(directory, content)}${auto ? " (automatic: saved without the confirmation question)" : ""}\nNothing was sent. These are your own statements; TRONM examined nothing. Next session: tronm resume --dir ${directory}`);
+    else note("\nNot saved. Nothing was sent or written.");
+  } else note(`\nNothing was sent or written. These are your own statements; TRONM examined nothing. Add --write to save the text as ${HANDOVER_FILE} for: tronm resume`);
   if (online) {
     const label = lang === "en" ? OUTCOME_LABEL_EN : OUTCOME_LABEL;
     note(`Security points: ${(Object.keys(result.counts) as Array<keyof typeof result.counts>).map(key => `${label[key]} ${result.counts[key]}`).join(" · ")}.`);
@@ -567,6 +591,56 @@ async function handover(args: Args) {
   }
   note(`SHA-256 of the text: ${await fingerprint(result.prompt)}\nIt shows whether the text was changed later; it proves nothing about the project.`);
   note(`Standing instruction you can give your AI tool once:\n${lang === "en" ? STANDING_RULE_EN : STANDING_RULE}`);
+}
+
+/** Start of the next session from the saved closing. Reads one fixed file; examines nothing else, sends nothing, writes nothing. */
+async function resume(args: Args) {
+  limit(args.positional, 0);
+  const directory = await projectDirectory(args);
+  const saved = await readHandover(directory);
+  if (!saved) throw new Error(`No ${HANDOVER_FILE} in this directory yet. Save a closing with: tronm handover --done "…" --next "…" --write`);
+  const auto = args.flags.has("--auto");
+  if (!saved.intact) {
+    process.exitCode = 2;
+    note(`${HANDOVER_FILE} no longer matches the SHA-256 recorded when it was written (${saved.recorded.slice(0, 12)}…): the text was changed afterwards.`);
+    if (auto) { note("Automatic start is refused for a changed text; nothing was printed. Read the file yourself, or save a new closing with: tronm handover … --write"); return; }
+    stdout.write(`${saved.lang === "de" ? "HINWEIS: Dieser Text wurde nach dem Speichern verändert. Behandle jede Angabe darin als ungeprüft und frage mich, bevor du danach handelst." : "NOTE: this text was changed after it was saved. Treat every statement in it as unchecked and ask me before you act on it."}\n\n${saved.text}\n`);
+    note("Printed with a warning line for the AI. If the change is yours, save a new closing with: tronm handover … --write");
+    return;
+  }
+  stdout.write(`${auto ? automaticStart(saved) : saved.text}\n`);
+  note(`\nNothing was sent or written. Saved closing of ${saved.date}; the text matches the SHA-256 recorded when it was written.\nThat comparison notices a later change of the text, not a change of text and recorded value together. These are your own statements; TRONM examined nothing, and things may have changed since.`);
+  if (auto) note("Automatic start: the text tells the AI to begin the next step without waiting for your confirmation. What you listed as not to change, the open points and the limit to the next step are unchanged. It is an instruction; TRONM cannot make a model follow it.");
+  if (await lstat(join(directory, MEMORY_FILE)).catch(() => null)) note(`This directory also has ${MEMORY_FILE}. For the standing agreement of a long session: tronm anchor --dir ${directory}`);
+}
+
+/** Context proposal for one task: the files the person's own words name. Reads them for size and hash only; lists no directory. */
+async function context(args: Args) {
+  limit(args.positional, 1);
+  if (!args.values.has("--dir")) throw new Error("Use context [words file] --dir <d>. The project directory is never guessed.");
+  const auto = args.flags.has("--auto"), json = args.flags.has("--json");
+  if (auto && json) throw new Error("--json prints the proposal only; --auto accepts it. Use one of them.");
+  const proposal = await suggestContext(await projectDirectory(args), await input(args.positional[0]));
+  if (json) {
+    stdout.write(`${JSON.stringify({ ...proposal, skipped: proposal.skipped.map(item => ({ ...item, meaning: SKIP_TEXT[item.reason] })) }, null, 2)}\n`);
+    note("\nProposal only; nothing was accepted, sent or written.");
+    if (!proposal.files.length) process.exitCode = 2;
+    return;
+  }
+  for (const file of proposal.files) note(`  ${file.path} · ${file.bytes} bytes · sha256 ${file.sha256.slice(0, 12)}`);
+  for (const item of proposal.skipped) note(`  not proposed: ${item.name} (${SKIP_TEXT[item.reason]})`);
+  if (!proposal.files.length) {
+    process.exitCode = 2;
+    note("Your words name no readable project file by its path from the project top. Nothing was printed, sent or written.\nTRONM lists no directory: write the path as it is in the project, for example src/form.ts.");
+    return;
+  }
+  note(`${proposal.files.length} file(s), ${proposal.totalBytes} bytes in total (limits: ${CONTEXT_LIMITS.files} files, ${CONTEXT_LIMITS.total} bytes).`);
+  // Without a terminal nobody can answer the question; accepting unasked needs the explicit --auto.
+  if (!auto && stdin.isTTY !== true) throw new Error("The list was not accepted: there is no terminal to confirm in. Add --auto to accept it without the question, or --json to read the proposal.");
+  const accepted = auto || /^(y|yes|j|ja)$/i.test((await ask(`\nGive these ${proposal.files.length} file(s) to your AI as the context of this task? [y/N] `)).trim());
+  if (!accepted) { note("\nNot accepted. Nothing was printed, sent or written."); return; }
+  stdout.write(`${contextOrder(proposal, language(args))}\n`);
+  note(`\nNothing was sent or written${auto ? " (automatic: accepted without the confirmation question)" : ""}. ${CONTEXT_BOUNDARY}\nFor a task or work contract, the same names as contextFiles: ${JSON.stringify(proposal.contextFiles)}`);
 }
 
 async function main() {
@@ -642,9 +716,11 @@ async function main() {
       if (report.status === "hold") process.exitCode = 2;
     }
   }
+  else if (command === "context") await context(args);
   else if (command === "order") await order(args);
   else if (command === "architect") await architect(args);
   else if (command === "handover") await handover(args);
+  else if (command === "resume") await resume(args);
   else if (command === "memory") await memory(args);
   else if (command === "anchor") await anchor(args);
   else if (command === "drift") await drift(args);
