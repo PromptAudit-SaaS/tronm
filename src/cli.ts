@@ -30,7 +30,7 @@ import { composeBrief } from "./communication";
 import { HANDOVER_FILE, automaticStart, readHandover, serializeHandover, writeHandover } from "./resume";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.16.0";
+export const VERSION = "0.16.1";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work
