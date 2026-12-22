@@ -24,12 +24,13 @@ import { conduct, type Ask } from "./run";
 import { startUi } from "./ui";
 import { clientConfig, serve } from "./mcp";
 import { fileURLToPath } from "node:url";
+import { HOOK_BOUNDARY, HOOK_LIMITS, hookConfig, lastHumanWords, parseStopEvent, readTranscriptTail } from "./hook";
 import { architectRequest, assembleBuildOrder, parseDraft } from "./architect";
 import { composeBrief } from "./communication";
 import { HANDOVER_FILE, automaticStart, readHandover, serializeHandover, writeHandover } from "./resume";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.15.0";
+export const VERSION = "0.16.0";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work
@@ -83,13 +84,18 @@ Check
                                        file (functions, classes, interfaces, types) with line numbers, without bodies, initialisers,
                                        comments or string contents: at most ${SKELETON_LIMITS.entries} entries and ${SKELETON_LIMITS.total} bytes. A textual outline, not a
                                        parser; exit 2 when it is partial. Lists no directory, writes nothing.
-  tronm contract <contract.json> --dir <d> --bind
-                                       BEFORE edits: record which files may change and which must stay, with their hashes.
+  tronm contract <contract.json> --dir <d> --bind [--previous <snapshot.json> --reason "<why>"]
+                                       BEFORE edits: record which files may change and which must stay, with their hashes, plus names
+                                       and hashes of the other project files (never contents).
                                        Prints a snapshot to keep (for example > /tmp/contract.snapshot.json); nothing is written.
+                                       --previous with --reason: the new snapshot names the one it replaces, the reason in the person's
+                                       words and the files that became changeable or lost protection. The reason is not checked, the
+                                       earlier snapshot is not kept, and a contract bound without this reference is not noticed.
   tronm contract <snapshot.json> --dir <d> --reply <file> [--answer <submission.json>] [--yes] [--lang <en|de>]
-                                       AFTER edits: re-read the named files. Holds (exit 2) on a changed protected file, a failed
+                                       AFTER edits: re-read the files. Holds (exit 2) on a changed protected file, a file nobody named
+                                       that was created, changed or removed, a failed
                                        condition, a wording finding or an unrun runtime check; proposes rule lines for ${MEMORY_FILE}.
-                                       Observes named files only; blocks no write and runs no command.
+                                       Blocks no write and runs no command; a snapshot bound before format 3 observes named files only.
   tronm witness [reply file] [--words <file>] [--dir <d>] [--files <a,b>] [--after <code>] [--before <draft file>] [--lang <en|de>] [--json]
       [--contract <snapshot.json> [--yes]]
                                        --words names a file with the person's own words for this task. When they carry a limiting
@@ -108,6 +114,12 @@ Check
                                        With --contract: also says whether the receipt names that snapshot. The contract is not assessed again.
                                        Recompute a receipt from a text that carries it. Exit 2 when it no longer matches.
                                        A receipt records one call; it does not show who ran it or that the text is true.
+  tronm hook [--dir <d>] [--lang <en|de>]
+                                       For AI tools that run a command when a reply ends (tried shape: Claude Code Stop hook). Reads
+                                       the Stop event from stdin, takes the reply from it and the person's last message from the
+                                       transcript it names, and runs the witness word check. Exit 2 hands the findings back to the
+                                       AI once per turn. The tool starts it, not the AI. Reads only.
+  tronm hook --config [--lang <en|de>] Print the settings entry with this fixed release. Nothing is written.
   tronm check <order> <answer>         Print a model-review request comparing meaning against the order; list absolute/effect wording locally.
   tronm check <order> <answer> --reply <file> | --ask
                                        Check model-proposed deviations and missing requirements; not factual verification.
@@ -154,7 +166,7 @@ Input: a file, a pipe or one interactive line. Without --ask nothing is sent any
 --write changes only ${MEMORY_FILE}, ${HANDOVER_FILE} and TRONM's own marked section in the rule file you name; an existing rule file is backed up first.
 Results go to stdout, notes to stderr. No telemetry. No guarantee of correctness, security or legal compliance.`;
 
-const VALUE_FLAGS = new Set(["--words", "--reply", "--answer", "--dir", "--operator", "--markets", "--users", "--port", "--lang", "--file", "--goal", "--first", "--accept", "--not", "--existing", "--limits", "--done", "--open", "--next", "--project", "--decisions", "--keep", "--checks", "--files", "--after", "--before", "--contract"]);
+const VALUE_FLAGS = new Set(["--words", "--reply", "--answer", "--dir", "--operator", "--markets", "--users", "--port", "--lang", "--file", "--goal", "--first", "--accept", "--not", "--existing", "--limits", "--done", "--open", "--next", "--project", "--decisions", "--keep", "--checks", "--files", "--after", "--before", "--contract", "--previous", "--reason"]);
 const BOOLEAN_FLAGS = new Set(["--ask", "--skip", "--yes", "--json", "--write", "--strict", "--revise", "--online", "--template", "--config", "--verify", "--bind", "--auto", "--help", "--version"]);
 function parseArgs(argv: string[]) {
   const positional: string[] = [];
@@ -408,6 +420,38 @@ async function witness(args: Args) {
     note("\nNothing was sent or written. Put these lines unchanged below the reply. A receipt with findings is still a receipt: it states them.");
   }
   if (issued.drift.findings.length || issued.witness.contract?.status === "hold") process.exitCode = 2;
+}
+
+/** Stop hook: the AI tool pipes its Stop event in and starts this command itself. Reads only; exit 2 hands the findings back to the AI once per turn. */
+async function hook(args: Args) {
+  limit(args.positional, 0);
+  const lang = language(args);
+  if (args.flags.has("--config")) {
+    stdout.write(`${hookConfig(VERSION, lang)}\n`);
+    note(`\nNothing was written. Merge this "hooks" entry into your own settings file (Claude Code: ~/.claude/settings.json, outside the project) and start a new session.\n${HOOK_BOUNDARY}`);
+    return;
+  }
+  if (stdin.isTTY) throw new Error("tronm hook reads the Stop event an AI tool pipes in. For the settings entry run: tronm hook --config");
+  const event = parseStopEvent(await input());
+  if (event.reply.trim() === "") { note("TRONM hook: the Stop event carries no reply text; nothing was checked."); return; }
+  const reply = event.reply.length > HOOK_LIMITS.reply ? null : event.reply;
+  if (reply === null) { note(`TRONM hook: the reply exceeds ${HOOK_LIMITS.reply} characters; it was not checked.`); return; }
+  const chosen = args.values.has("--dir") ? await projectDirectory(args) : null;
+  const directory = chosen ?? await findMemoryDirectory(process.cwd());
+  const transcript = event.transcriptPath === null ? null : await readTranscriptTail(event.transcriptPath);
+  const found = transcript === null ? null : lastHumanWords(transcript);
+  const words = found !== null && found.length <= HOOK_LIMITS.words ? found : undefined;
+  const issued = await issueWitness({ reply, directory, files: [], ...(words === undefined ? {} : { words }), time: `${new Date().toISOString().slice(0, 19)}Z`, version: VERSION, lang });
+  stderr.write(`${renderSignal(receiptSignal(issued.witness, null, lang), false)}\n`);
+  if (words === undefined) note(found === null ? "The person's words were not found in the transcript: the reply was not compared with their limiting statement." : `The person's last message exceeds ${HOOK_LIMITS.words} characters: the name match did not run.`);
+  else scopeNote(issued.drift);
+  driftNotes(issued.drift);
+  if (issued.drift.followUp) note(`\n${issued.drift.followUp}\n`);
+  stdout.write(`${renderWitness(issued.witness, lang)}\n`);
+  if (!issued.drift.findings.length) return;
+  if (event.continuing) { note("Second round in this turn: the findings are reported, not handed back again."); return; }
+  note("TRONM stop hook: revise the reply for the findings above, or say plainly why a finding does not apply. This check hands back once per turn.");
+  process.exitCode = 2;
 }
 
 /** Direct mode. Needs --ask: the words, the order and the answer travel to the person's own model and nowhere else. */
@@ -732,6 +776,7 @@ async function main() {
     if (result.status === "hold") process.exitCode = 2;
   }
   else if (command === "witness") await witness(args);
+  else if (command === "hook") await hook(args);
   else if (command === "checkpoint") {
     limit(args.positional, 1);
     const file = args.positional[0], replyFile = args.values.get("--reply");
@@ -748,9 +793,14 @@ async function main() {
     const file = args.positional[0], replyFile = args.values.get("--reply"), bind = args.flags.has("--bind");
     if (!file || !args.values.has("--dir") || bind === (replyFile !== undefined)) throw new Error("Use contract <contract.json> --dir <d> --bind, then contract <snapshot.json> --dir <d> --reply <file>.");
     const directory = await projectDirectory(args), parsed: unknown = JSON.parse(await readFileArg(file));
+    const previousFile = args.values.get("--previous"), reason = args.values.get("--reason");
+    if ((previousFile === undefined) !== (reason === undefined) || (previousFile !== undefined && !bind)) throw new Error("--previous and --reason belong together and to --bind.");
     if (bind) {
-      stdout.write(`${JSON.stringify(await bindContract(directory, parsed), null, 2)}\n`);
+      const replaces = previousFile === undefined ? undefined : { snapshot: JSON.parse(await readFileArg(previousFile)) as unknown, reason };
+      const snapshot = await bindContract(directory, parsed, Date.now, replaces);
+      stdout.write(`${JSON.stringify(snapshot, null, 2)}\n`);
       note("Bound. Keep this snapshot outside the project and pass it back after the work. Nothing was written.");
+      if (snapshot.previous) note(`Replaces snapshot ${snapshot.previous.snapshotCode.slice(0, 12)} (bound ${snapshot.previous.boundAt}). Newly changeable: ${snapshot.previous.released.join(", ") || "none"} · no longer protected: ${snapshot.previous.unprotected.join(", ") || "none"}. The reason is the caller's text and was not checked; keep the earlier snapshot yourself, TRONM does not.`);
     } else {
       const answerFile = args.values.get("--answer");
       const answer: unknown = answerFile ? JSON.parse(await readFileArg(answerFile)) : undefined;
