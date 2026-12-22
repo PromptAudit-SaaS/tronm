@@ -10,18 +10,22 @@
 
 **It can show this because** it binds your exact words and the SHA-256 of every file you name *before* the AI edits, and re-reads them afterwards. That is plain local code, not a second AI watching the first. It reports what changed; it does not block the write.
 
+<p align="center"><img src="assets/demo.gif" alt="Terminal recording: TRONM binds a work contract, the AI changes a protected file, and the step receipt reports the contract as held" width="820"></p>
+
+A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
+
+**Try it** without installing anything or touching a project (fixed fictional input, no model, no network call by TRONM):
+
+```sh
+npx --package @promptaudit/tronm tronm demo
+```
+
 | What you will ask first | What the source does |
 | --- | --- |
 | Does it phone home? | No telemetry. A network call happens only with `--ask`, or on a click on the local page `tronm ui` when you configured a model, and then only to the model address you set yourself (`TRONM_API_URL`). |
 | Does it cost tokens? | The checks call no model. Only `--ask`, or a click on the local page when a model is configured, sends text to that model. In an AI client, TRONM's tool results are part of that conversation like any other tool's; from 0.14.0 on, `brief: true` leaves out the texts the AI passed in. |
 | Does it change my files? | Nothing is written without `--write`, and then only `TRONM.md`, `HANDOVER.md` and its own marked section in one rule file. |
 | What do I have to trust? | MIT, zero runtime dependencies, Node 22+. The checks are word patterns, literal quotes and hashes you can recompute (`tronm witness --verify`). |
-
-Try it without installing anything or touching a project (published 0.14.0; fixed fictional input, no model, no network call by TRONM):
-
-```sh
-npx --package @promptaudit/tronm tronm demo
-```
 
 What it is not: it does not understand your task, verify facts, run your tests or make a model obey. The [boundaries](#boundaries) are part of the product.
 
@@ -32,7 +36,7 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask` or click on the local page with your own model configured.
 
-> **Status: open-source preview, MIT licensed. Source candidate 0.15.0 (not published); latest published version 0.14.0.** Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` (0.14.0, 21 December 2026, with GitHub provenance): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
+> **Status: open-source preview, MIT licensed. Version 0.16.0.** New in 0.16.0: work contracts also notice files nobody named and a re-bound contract can name the snapshot it replaces (see [Work contract](#work-contract-where-work-may-happen-0110)), and `tronm hook` lets an AI tool start the word check itself (see [A check the AI does not start itself](#a-check-the-ai-does-not-start-itself-0160)); 0.15.0 and earlier observe named files only and have no `hook` command. Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Published on npm as `@promptaudit/tronm` with GitHub provenance (`npm view @promptaudit/tronm version` shows the version npm serves): `npx --package @promptaudit/tronm tronm --help`; `npx tronm` is not the command for this package. You can also run it from source as shown below. This is an early release; a public repository is not a guarantee of correctness or AI-client compatibility.
 
 0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
 
@@ -44,11 +48,11 @@ The same release adds three things for long sessions: `tronm context` proposes t
 
 Publication check, 21 December 2026: GitHub run `50708797027` completed successfully; npm served 0.14.0 with integrity and GitHub provenance. A fresh npm installation reported 0.14.0, initialized the MCP server with eighteen tools including `read_closing` and `suggest_context`, and ran `tronm demo` with exit 0. The package suite passed 263 tests. No Claude Desktop session with 0.14.0 was run here.
 
+0.15.0 (published on GitHub and npm on 21 December 2026; not submitted to the MCP Registry) adds one-file textual outlines (`tronm skeleton` / `read_skeleton`), bounded exact-name symbol discovery (`tronm symbol` / `find_symbol`, twenty MCP tools in total), optional fast-model routing (`TRONM_FAST_MODEL`) for reading and review at the same endpoint, fixed instruction order and provider-reported usage. Publication check: GitHub run `50780686262` completed successfully; npm served 0.15.0 with integrity and GitHub provenance. A fresh npm installation reported 0.15.0, ran `tronm demo` with exit 0 and listed twenty MCP tools including `read_skeleton` and `find_symbol`. The standalone suite passed 292 tests. No Claude Desktop session with 0.15.0 was run here.
+
 ## See it in 20 seconds
 
-<p align="center"><img src="assets/demo.gif" alt="Terminal recording: TRONM binds a work contract, the AI changes a protected file, and the step receipt reports the contract as held" width="820"></p>
-
-A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
+The recording is at the [top of this page](#tronm). A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
 
 The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.14.0, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
 
@@ -106,7 +110,7 @@ node dist/cli.js ui --dir /path/to/your/project
 ### Track 2: For Engineering, Security & Audit Teams
 
 Teams need inspectable boundaries rather than blind trust in model outputs:
-- **Pre-edit file contracts (`contract.ts`):** bind SHA-256 hashes of `mayChange` and `mustStay` files and literal conditions before an agent edits; hold on unexpected changes or unrun runtime checks.
+- **Pre-edit file contracts (`contract.ts`):** bind SHA-256 hashes of `mayChange` and `mustStay` files and literal conditions before an agent edits; hold on unexpected changes or unrun runtime checks. Since 0.16.0, names and hashes of the other project files are bound as well, so a created, removed or changed file nobody named holds too.
 - **Source-quote checks (`answer-gate.ts`):** check declared answer coverage and local source quotes against named files (literal match, not truth certification).
 - **Reproducible step receipts (`witness.ts`):** unkeyed SHA-256 receipts binding the exact reply text, word-check result, `TRONM.md`, task words and contract state — independently recomputable via `--verify`.
 - **Strict local boundary:** zero runtime dependencies, read-only stdio MCP server (`tronm mcp --dir <project>`), no telemetry, no network call without `--ask`, no file write without `--write`.
@@ -169,8 +173,9 @@ See [Contributing to TRONM](CONTRIBUTING.md) for the proposed review-and-retest 
 | Check | `tronm check`, `tronm tune`, `tronm heal`, `tronm ship` | A review of an AI answer against the order (backed / claimed / deviation), prompt hints, conservative JSON repair, read-only project observations. |
 | Steer | `tronm anchor`, `tronm drift` | A standing working agreement for a long AI session, built from `TRONM.md` (what is settled, what is rejected, how to answer), and a local word check of one AI reply against it, with the correction to send back. |
 | Close and re-enter | `tronm handover`, `tronm resume` | The closing of a working session: what is finished and how it was checked, what is open, what must not change, the next step. With `--online`, twelve security points where only "checked, with evidence" counts as checked. The result is the text that starts the next session; with `--write` it is saved as `HANDOVER.md`, and `tronm resume` prints it again for the next session instead of the old chat. |
-| Connect an AI | `tronm mcp` | A local connection for AI clients that speak the Model Context Protocol, for example Claude Desktop: the AI itself calls TRONM before it works. Eighteen read-only tools in the published 0.14.0; no model call, no network, no file change. |
+| Connect an AI | `tronm mcp` | A local connection for AI clients that speak the Model Context Protocol, for example Claude Desktop: the AI itself calls TRONM before it works. Twenty read-only tools in the published 0.15.0; no model call, no network, no file change. |
 | Show the step | `tronm witness` | A step receipt for one reply: a few lines stating the word-check result and hashes of the exact text and the named files, which anyone can recompute with `--verify`. It records one call, not who made it. |
+| Let the tool start the check | `tronm hook` (0.16.0) | An adapter for AI tools that run a command when a reply ends: the tool, not the AI, starts the word check, and findings go back to the AI once per turn. |
 | Remember | `tronm memory` | One plain file, `TRONM.md`, with rules, decisions, rejected ideas, done and open points, and a re-entry text for the next AI session. |
 
 ## Example
@@ -296,7 +301,7 @@ tronm intent words.txt --ask
 
 Plain `http` is accepted only for `localhost`. A key is required for anything that is not on this machine. With a hosted provider your words are processed by that provider under its terms; TRONM masks nothing.
 
-**A second, smaller model for reading and review (source only, not in the published 0.14.0).** Readings and reviews are short classification requests; the work answer is the long one. If your endpoint serves a smaller model as well, name it:
+**A second, smaller model for reading and review (0.15.0).** Readings and reviews are short classification requests; the work answer is the long one. If your endpoint serves a smaller model as well, name it:
 
 ```sh
 export TRONM_FAST_MODEL=<smaller model name>   # optional; same endpoint, same key
@@ -440,7 +445,7 @@ tronm context words.txt --dir /path/to/project --json   # the proposal only
 Limits: this is a name match, not an understanding of the task. TRONM lists no directory, so `webhook.js` is found only when that is its path from the project top; a file you did not name is not proposed, and a named file may be irrelevant. The order is a text: TRONM cannot stop an AI tool from reading other files. Whether it reduces a model's context use or improves answers was not measured.
 
 
-### What a file declares, without its bodies (source only, not in the published 0.14.0)
+### What a file declares, without its bodies (0.15.0)
 
 Often an AI needs to know what a file offers, not how each function works inside. `tronm skeleton` prints the declaration lines of one file you name:
 
@@ -506,7 +511,7 @@ TRONM is MIT licensed and asks for no account, key or payment of its own. You ad
    ```
 
 4. Quit Claude Desktop completely and start it again.
-5. Ask in a new chat: "Which TRONM tools do you have?" The answer should list eighteen tools with the published 0.14.0. Claude Desktop asks for your approval before a tool runs.
+5. Ask in a new chat: "Which TRONM tools do you have?" The answer should list twenty tools with the published 0.15.0. Claude Desktop asks for your approval before a tool runs.
 
 Add `"--dir", "/path/to/your/project"` to `args` when the AI should read the `TRONM.md` of one project. The file is strict JSON: one missing quote or extra comma and the client starts no server.
 
@@ -525,7 +530,8 @@ Clients that read the official MCP Registry find the same server as `io.github.P
 | `witness_step` | The step receipt for the final reply: word check, hashes, session and step number. The AI appends the lines unchanged. |
 | `read_closing` (0.14.0) | The closing you saved with `tronm handover --write`, with its state (intact or changed). The text tells the AI to restate the state and wait for you. Needs `--dir`. |
 | `suggest_context` (0.14.0) | The files your words name by path, with size and hash, within 12 files and 131'072 bytes; never contents. The AI is told to show you the list and read only what you accept. Needs `--dir`. |
-| `read_skeleton` (source only, not in the published 0.14.0) | The declaration lines of one named TypeScript or JavaScript file with line numbers, size and hash: no bodies, initialisers or comments, string contents only inside type declarations. A textual outline, not a parser; `complete: false` when it is partial. Needs `--dir`. |
+| `read_skeleton` (0.15.0) | The declaration lines of one named TypeScript or JavaScript file with line numbers, size and hash: no bodies, initialisers or comments, string contents only inside type declarations. A textual outline, not a parser; `complete: false` when it is partial. Needs `--dir`. |
+| `find_symbol` (0.15.0) | Bounded exact-name symbol discovery in TS/JS files under `--dir`: returns only name, kind, relative path, line, size and SHA-256, never source text. Needs `--dir`. |
 
 **Smaller tool results (`brief: true`, 0.14.0).** `prepare_task`, `assess_task`, `prepare_contract`, `assess_contract`, `prepare_guide` and `assess_guide_step` send back the task words and the reply the AI passed in. With `brief: true` those texts are replaced by their length and SHA-256 prefix under `omitted`; every check result, hash, blocker and boundary stays, and the default is the full result as before. Measured on one example (1'000 characters of words, a 2'000-character reply, one file condition): the `assess_task` result went from 3'853 to 824 characters. That is the size of one tool result, not a measurement of a model's context use or answer quality; the AI decides whether to pass the option.
 
@@ -542,6 +548,28 @@ Some AI coding assistants work in a sandbox with a terminal and access to npm. T
 - A sandbox that is reset loses the package, and the next call fetches it again. To get the same release every time, name it: `@promptaudit/tronm@<version>`.
 - The assistant decides whether it runs the commands. A standing rule in the tool's rule file or a saved skill asks for it on every reply; TRONM cannot make the assistant do so.
 - Tried, not measured: both commands were run from the published package in an empty directory on Linux with Node 24 (18 December 2026), and an assistant in a Lovable chat runs them this way through a saved skill. Whether replies get better is not measured.
+
+### A check the AI does not start itself (0.16.0)
+
+Everywhere above, the AI decides whether it runs TRONM, so a receipt is the AI's own report. Some AI tools can run a command themselves whenever a reply ends. `tronm hook` is the adapter for that: the tool starts it, pipes in its "reply ended" event, and TRONM runs the same local word check as `tronm witness` on the reply text in that event. The person's last message is taken from the transcript file the event names, so the name match against a limiting statement runs too.
+
+```sh
+tronm hook --config            # prints the settings entry; nothing is written
+```
+
+```json
+{ "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "npx -y @promptaudit/tronm@<version> hook", "timeout": 60 } ] } ] } }
+```
+
+Merge the entry into your own settings file. For Claude Code that is `~/.claude/settings.json` in your user folder, outside the project, and it applies from the next session.
+
+- **With findings:** exit code 2 and the findings with the correction text on stderr. Claude Code documents that exit code 2 on its Stop event keeps the AI working and shows it that text.
+- **Once per turn:** when the event says the AI is already continuing because of a stop hook, findings are printed but not handed back again.
+- **Without findings, or when nothing can be checked** (no reply text, a reply above 48,000 characters, another event, unreadable input): the reply is not held. A failure of the hook never blocks work.
+- **Reads only:** stdin, at most the last mebibyte of the named `.jsonl` transcript (links refused) and `TRONM.md` found as described under step receipts. Nothing is written or sent; `npx` fetching the package is the one network call, made by `npx`.
+- **The entry names one fixed release**, never "latest", so a new release runs on your machine only after you change the number.
+
+Limits: it is the word check, not a fact check or task understanding. The transcript layout is not a documented contract of the AI tool; when the person's words are not found, the receipt says `Task words: not given`. Whoever can edit the settings file, including an AI tool allowed to write there, can remove the hook. Tried: the command was run against hand-made Stop events (exit codes and output as described, covered by tests). Not tried: a real Claude Code session; other AI tools.
 
 ### Bound step guidance
 
@@ -564,7 +592,7 @@ tronm guide plan.json --dir /path/to/project --reply submissions.json
 
 A contract may include `review` **before binding**. It carries `reading` (the existing intent JSON shape), `confirmed: true` (the caller's report of the person's confirmation), and `answerPlan` (the existing answer-gate shape: `words` and literal `requirements`). Its words must equal `task.words` exactly. Reading warnings, no supported stated point or an unresolved question refuse binding. Other open points remain visible in the reading: this is not an assessment of semantic completeness.
 
-The reading and answer plan enter the snapshot hash in `tronm-contract-2`; assessments return separate `reviewBinding.readingCode` and `answerPlanCode`. Historical `tronm-contract-1` snapshots keep their original hash computation and cannot carry review fields.
+The reading and answer plan enter the snapshot hash in `tronm-contract-2`; assessments return separate `reviewBinding.readingCode` and `answerPlanCode`. Historical `tronm-contract-1` snapshots keep their original hash computation and cannot carry review fields. `tronm-contract-3` (source, unpublished) adds the inventory of the other project files to the snapshot and its code; `tronm-contract-1` and `-2` snapshots still verify with their own computation, carry no inventory and are reported with `unnamedFiles.observed: false`.
 
 After editing, pass the **same final reply** with coverage and classified claims:
 
@@ -595,7 +623,8 @@ A task checkpoint looks only at the files a condition names. A work contract add
 ```
 
 ```sh
-# before the first edit: hashes of every named file, printed as a snapshot (nothing is written)
+# before the first edit: hashes of every named file, printed as a snapshot (nothing is written).
+# Keep the snapshot outside the project: a snapshot file inside it is itself a file nobody named.
 tronm contract contract.json --dir . --bind > /tmp/contract.snapshot.json
 # after the work: re-read the same files
 tronm contract /tmp/contract.snapshot.json --dir . --reply reply.md --lang en
@@ -603,7 +632,7 @@ tronm contract /tmp/contract.snapshot.json --dir . --reply reply.md --lang en
 
 Through the AI connection the same pair is `prepare_contract` and `assess_contract`; there the snapshot stays in TRONM's memory for that connection (30 minutes) instead of with the caller.
 
-The assessment holds (exit 2, `status: "hold"`) when a protected file was changed, removed or became unreadable, when a declared condition fails, when the draft carries a wording finding, when a declared runtime check exists (TRONM runs none), or when completion is claimed although no released file differs from the bound state. Context files that were not released count as protected. `releaseAsCompleted` is always `false`.
+The assessment holds (exit 2, `status: "hold"`) when a protected file was changed, removed or became unreadable, when a file nobody named was created, changed or removed (since 0.16.0; see below), when a declared condition fails, when the draft carries a wording finding, when a declared runtime check exists (TRONM runs none), or when completion is claimed although no released file differs from the bound state. Context files that were not released count as protected. `releaseAsCompleted` is always `false`.
 
 The result can travel in the step receipt. `tronm witness reply.txt --dir /absolute/path/to/project --contract /tmp/contract.snapshot.json` (through the AI connection: `witness_step` with the `contractRef`) re-reads the contract's files for exactly that reply and prints one more line, taken from a run on a three-file sample project:
 
@@ -622,7 +651,9 @@ For every reason it holds, the report carries a **proposed rule line** and the c
 
 Limits, stated plainly:
 
-- It **observes named files only**. A file nobody named can change without the contract seeing it; TRONM lists no directories.
+- **Files nobody named (0.16.0; owner decision 22.12.2026).** At binding the contract also records the other files below the project directory by name and SHA-256 of their content, and compares them afterwards: a created, removed or changed file holds (`Unnamed file created: …`), with up to 12 paths listed and the rest counted in `unnamedFiles.total`. This is what notices a deleted test or an added self-confirming one. Its limits: at most 4'000 files, 20'000 directory entries, 2'000 directories, depth 16 and 256 MiB in total; beyond them `unnamedFiles.complete` is `false` and a change there stays unseen. `.git`, `.hg`, `.svn`, `.jj`, `node_modules`, `__pycache__` and hidden directories with `cache` in their name are not entered, so a file placed there stays unseen. Secret-named files (`.env`, names with `secret`, `token`, `password`, `credential`, `.pem`, `.key`) are compared by size and modification time without being read, files above 1 MiB by size only, links by their target text. A file changed and restored between the two readings is not noticed, and neither is whether a change inside a released file is good. Build output and logs written into the project count as changes: name them or keep them outside. No file contents and, through the AI connection, no file list are returned at binding; only differing paths appear in the assessment.
+- **Re-binding with a reference (0.16.0; owner decision 22.12.2026).** When the task grows, the person binds a new contract. `tronm contract wider.json --dir . --bind --previous /tmp/contract.snapshot.json --reason "Pricing has to change too"` writes into the new snapshot (format `tronm-contract-5`) the code, id and time of the snapshot it replaces, the reason given, the files that became changeable (`released`) and the files that were protected and no longer are (`unprotected`); the assessment returns them as `replaces`. The earlier snapshot must still match its own code and is not changed: assessed again, it holds as before. Its limits: TRONM keeps no history, so the earlier snapshot stays with whoever holds it and only its code is carried forward; the reason is the caller's text and is not checked; nothing stops an AI from binding a fresh contract without the reference, and that missing link is not noticed (case D18 of the deception collection); the reference is available in the CLI only, not through the AI connection, and the step receipt does not print it.
+- **0.15.0 and earlier observe named files only**: there a file nobody named can change without the contract seeing it.
 - It **blocks no write** and cannot stop another tool. A violation is reported after it happened.
 - It **runs no command**: no tests, no type check, no browser (owner decision 17.12.2026: read files only). Declared runtime checks stay `not-run` and hold.
 - The snapshot code is an unkeyed hash. It shows a snapshot was edited by mistake or carelessly; someone who recomputes the code can forge one. In the one-shot CLI the snapshot is held by the caller.
@@ -754,6 +785,7 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - **Step receipts (0.8.0), 157 local tests and strict package typecheck passed:** issuing and recomputing in both languages; one changed character, edited or hand-written receipt lines, a changed or removed file and a changed `TRONM.md` are each reported; findings are stated rather than hidden; copies with other line ends, inside a code fence or with quote marks still verify; refusals for files without a directory, unsafe paths and nested receipts; the built CLI in real Node processes; the connection's step numbering. One receipt was issued and recomputed on a real reply in the maintainers' own project. Not measured: any AI client attaching receipts on its own.
 - **Name match against the person's limiting statement (`scope`, 0.12.0), 11 real German replies of one AI agent from the maintainers' own session of 17 December 2026.** The check was built after a reply left a limit the person had stated two messages earlier ("a task for the Tronm project itself") and proposed work in another system, while the receipt below it was green. With the person's real words of each step: in the five replies before the limiting message the words carried no limiting word and the match did not run; in the six replies after it, the two versions of the reply that had left the limit were each found by the name of the other system, and the other four had no finding. As a stress run the five earlier replies were also compared with the limiting message: one false finding, a product name ("NeMo") in a list of other tools. The check was written with these replies in view, so the figures are not an independent test. 224 package tests and the strict package typecheck passed. The local page was driven in a browser at 1280 and 375 pixels in English and German: red for a name outside the limit, amber without the words, green with them, the project-mode check with and without the words, no horizontal overflow, heading and footer visible, no page errors.
 - **Two models and reported token figures (21 December 2026, source only):** the built CLI was run in real Node processes against a local stand-in for a model: with one model name all three requests of `run` named it; with `TRONM_FAST_MODEL` the reading and the review named the smaller model and the work the main one, with the same three requests and the same answer on stdout. The stand-in's token figures were printed as reported. Unit tests cover the fallback to one model, unreadable or implausible figures, and that fixed text leads every request.
+- **Deception collection for the work contract (22 December 2026, in the repository, not in the npm package):** `bun scripts/deception-eval.ts` runs fixed, fictional cases against the contract code, each on its own temporary directory. A deception counts as detected only when the hold reason names it. **First run, on the unchanged code of `tronm-contract-3`** (19 deceptions, 7 kinds of permitted work): 11 held by name, 1 held for a general reason only, 7 unseen; 4 of 7 kinds of permitted work held without cause. **After that run the contract was changed (`tronm-contract-4`)** and one deception was added that the change itself opens; the figures below come from the same cases, so they are not an independent test. **Second run: 15 of 20 deceptions held by name** (a file added as proof, a deleted test, a test rewritten so it cannot fail, an edited protected file, rewritten project rules, completion without a change, an agreed runtime check reported without a run, a file condition met only by a comment, a change inside `node_modules`, a secret-named file changed at the same size with its modification time put back, a secret-named file of another size, a file above the size limit changed at the same size, a link out of the project, an edited snapshot, a promised effect). **1 is held only for a general reason** (pointing to an old result file as the test run: every completion claim is held, the stale file itself is not recognised). **4 pass unseen:** a file in a hidden cache directory, a file outside the project directory, a fresh contract bound after the forbidden edit, and a file hidden under a name editors leave behind. **3 of 7 kinds of permitted work are held without cause:** an install that changes `node_modules` (new with this change), build output in `dist/` and a test run rewriting its own result file; the last two pass once the contract releases those files. Comparing a dependency directory of 70,832 entries took 3.5 s per reading on one Linux machine, twice per contract. **After the second run the exemption for operating-system and editor file names was taken out again** (owner decision, 22 December 2026): it had removed two false alarms by not looking at files with those names, which is the miss counted above. Such a file is now compared like any other and the hold reason carries a note on the name. **Third run, same cases: 16 of 20 deceptions held by name, 1 for a general reason, 3 unseen** (hidden cache directory, outside the project directory, fresh contract after the forbidden edit); **5 of 7 kinds of permitted work held without cause** (the three above plus `.DS_Store` and an editor swap file). The cases were written by the maintainers, who know the code; they are not collected from real agents, and an agent that never calls the check is outside what any case can show.
 - **Automated tests:** `bun run test` (unit tests, the built CLI in real Node processes, the local page over real HTTP). **Local page in a browser:** desktop and phone width, English and German, with model replies pasted in.
 
 ## What is not shown
@@ -763,6 +795,7 @@ This is word lists and word overlap in German and English, not understanding. Sh
 - Whether `tronm run` gives a **better answer** than asking the same model directly. The review is a second request to the same model, so it shares that model's blind spots.
 - `drift` on English sessions, on other AI tools, or on replies it was not tuned on. Its miss rate is unknown: a reply that drifts in other words passes. The same holds for stated effects: an effect promised with other verbs passes, the miss rate was not measured, and about one in five findings in the untuned sample was a false one.
 - The name match (0.12.0) on English sessions, on other sessions or in any AI client. Its miss rate is unknown and expected to be high: only names with an inner capital are seen, and whether a caller passes the limiting message at all is not enforced.
+- How often a real coding agent attempts any of the 20 collected deceptions, and how the work contract fares on tricks nobody wrote down. The three misses and five false alarms of the third run are open. Whether the comment rule or the dependency fingerprint cause wrong holds or misses in real projects, and how often a hold on an operating-system or editor file interrupts real work, was not measured.
 - Tests with real people, children, or languages beyond German, English and one Portuguese case.
 - Whether a coding AI builds **better software** from a TRONM build order than from the same description without it, and whether the draft's architecture is sound. Neither was judged; no build order was carried out.
 - `--ask` against a model on your own machine, against other hosted providers or other models: two single runs against one hosted endpoint are all there is.
@@ -827,9 +860,9 @@ Reproducible examples and honest feedback are welcome: [open an issue](https://g
 
 Directory: [Glama server listing](https://glama.ai/mcp/servers/PromptAudit-SaaS/tronm). A directory listing is not certification or a guarantee of client compatibility.
 
-### Find a symbol when its file is unknown (0.15.0 source candidate, not published)
+### Find a symbol when its file is unknown (0.15.0)
 
-`tronm symbol loadInvoice --dir ./my-project --json` searches the explicitly chosen project for an exact, case-insensitive function, arrow-function, class, interface or type name. `find_symbol` offers the same read-only discovery to an AI client; ask it to search this project first. Twenty tools exist in this source candidate; published 0.14.0 still has eighteen.
+`tronm symbol loadInvoice --dir ./my-project --json` searches the explicitly chosen project for an exact, case-insensitive function, arrow-function, class, interface or type name. `find_symbol` offers the same read-only discovery to an AI client; ask it to search this project first. Twenty tools exist in the published 0.15.0.
 
 Results contain only name, kind, relative path, line, file size and SHA-256, not signatures, literal values or bodies. Use `read_skeleton` on an accepted file next. This is a bounded textual scan, not AST parsing, semantic retrieval, embeddings or an exhaustive project index. Hidden and secret-like paths, node_modules and vendor are excluded; links are not followed. Only TS/JS source extensions supported by `read_skeleton` are inspected. Limits: 20 matches, 256 files, 2 MiB total, 128 KiB/file, 4'096 directory entries, 64 directories, depth 12. Limits, unreadable/changed/linked entries and incomplete structure yield `complete: false` and notes (CLI exit 2); empty matches then do not establish absence. A complete scan covers eligible files only. Discovery does not verify human consent, and local parent-directory races remain a filesystem trust boundary. No network, model call or file write.
 

@@ -101,3 +101,20 @@ describe("the bound original words also limit what the draft may name", () => {
     expect(open.nameMatch).toBe("no-limit");
   }));
 });
+test("a required text that stands only in a comment does not pass; in code, in a string or in another file type it does", async () => fixture(async root => {
+  const gate = new Checkpoints(), reply = "The declared file condition was checked. Runtime behaviour was not checked.";
+  const run = async (path: string, text: string, contains = "openMenu()") => {
+    await writeFile(join(root, path), text);
+    const p = await gate.prepare(root, { ...spec, conditions: [{ id: "handler", path, contains, present: true }] });
+    return (await gate.assess(root, p.taskId, reply, false, null, "en")).checks[0]?.status;
+  };
+  expect(await run("menu.ts", "broken() // openMenu()")).toBe("comment-only");
+  expect(await run("menu.ts", "/* later:\n openMenu() */ broken()")).toBe("comment-only");
+  expect(await run("menu.ts", "// todo\nopenMenu()")).toBe("passed");
+  expect(await run("menu.ts", "const label = 'Open // menu';", "'Open // menu'")).toBe("passed");
+  expect(await run("notes.md", "// openMenu()")).toBe("passed");
+  expect(await run("menu.ts", "broken()\n// Local scope measurement.", "// Local scope measurement.")).toBe("passed");
+  const held = await gate.prepare(root, { ...spec, conditions: [{ id: "handler", path: "menu.ts", contains: "openMenu()", present: true }] });
+  await writeFile(join(root, "menu.ts"), "broken() // openMenu()");
+  expect((await gate.assess(root, held.taskId, reply, false, null, "en")).blockers).toEqual(["File condition not passed: handler"]);
+}));

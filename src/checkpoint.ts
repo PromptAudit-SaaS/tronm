@@ -6,9 +6,19 @@ import { homedir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
 import type { Memory } from "./memory";
 import { STEER_LIMITS, checkDrift, type Lang } from "./steer";
+import { maskSource } from "./skeleton";
 
 export const CHECKPOINT_LIMITS = { words: 12_000, paths: 12, conditions: 20, bytes: 131_072, sessions: 32, lifetime: 30 * 60_000 } as const;
 export const CHECKPOINT_BOUNDARY = "Only declared literal file conditions were checked. No code, test script or browser was executed; no semantic correctness, security, whole-project completion or AI compliance is established.";
+const SCRIPT = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
+/** The text with comments blanked, strings kept. Unchanged when the textual scan did not end cleanly, so that an odd file is never held for it. */
+function withoutComments(text: string): string {
+  const masked = maskSource(text);
+  if (!masked.clean || masked.code.length !== text.length) return text;
+  let out = "";
+  for (let i = 0; i < text.length; i++) out += masked.code[i] === " " && !/\s/.test(text[i] as string) ? " " : text[i];
+  return out;
+}
 export interface FileCondition { id: string; path: string; contains: string; present: boolean }
 export interface TaskSpec { words: string; scopeQuote: string; contextFiles: string[]; conditions: FileCondition[]; runtimeChecks: string[] }
 export interface FileReceipt { path: string; sha256: string; bytes: number }
@@ -111,7 +121,10 @@ export class Checkpoints {
     }
     const checks = session.spec.conditions.map(c => {
       const source = sources.get(c.path);
-      return { id: c.id, path: c.path, status: source ? (source.text.includes(c.contains) === c.present ? "passed" : "failed") : "unreadable", sha256: source?.receipt.sha256 ?? null };
+      let status = source ? (source.text.includes(c.contains) === c.present ? "passed" : "failed") : "unreadable";
+      // A required text that stands only inside a comment is not the code it was agreed to show. A condition that itself asks for a comment is left as it is.
+      if (source && status === "passed" && c.present && SCRIPT.test(c.path) && withoutComments(c.contains) === c.contains && !withoutComments(source.text).includes(c.contains)) status = "comment-only";
+      return { id: c.id, path: c.path, status, sha256: source?.receipt.sha256 ?? null };
     });
     // The bound original words also feed the name match against the person's limiting statement; words above its limit are not compared, and the report says so.
     const comparable = session.spec.words.length <= STEER_LIMITS.words;

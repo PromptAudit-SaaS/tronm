@@ -380,7 +380,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.15.0");
+    expect(run(["--version"]).stdout.trim()).toBe("0.16.0");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -461,7 +461,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.15.0 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.16.0 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");
@@ -690,4 +690,48 @@ test("symbol requires a project and reports partial coverage", async () => {
  const f=run(["symbol","wanted","--dir",root,"--json"]); expect(f.status).toBe(0); expect(JSON.parse(f.stdout).matches[0].name).toBe("Wanted"); expect(f.stdout).not.toContain("PRIVATE_BODY");
  await writeFile(join(root,"broken.ts"),"function other() {\n"); expect(run(["symbol","wanted","--dir",root]).status).toBe(2);
  } finally { await rm(root,{recursive:true,force:true}); }
+});
+
+describe("built CLI: stop hook started by the AI tool", () => {
+  const event = (root: string, reply: string, continuing = false) => JSON.stringify({ hook_event_name: "Stop", stop_hook_active: continuing, transcript_path: join(root, "t.jsonl"), last_assistant_message: reply });
+  const flawed = "Great question! This is 100% secure and will never fail.";
+  test("a reply with findings exits 2 once, names them on stderr and is not handed back a second time", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-hook-cli-"));
+    try {
+      await writeFile(join(root, "t.jsonl"), `${JSON.stringify({ type: "user", message: { role: "user", content: "Change only webhook.js." } })}\n`);
+      const first = run(["hook"], event(root, flawed));
+      expect(first.status).toBe(2);
+      expect(first.stderr).toContain("Great question!");
+      expect(first.stderr).toContain("hands back once per turn");
+      expect(first.stdout).toContain("Task words: ");
+      expect(first.stdout).toContain("1 limiting statement(s)");
+      const second = run(["hook"], event(root, flawed, true));
+      expect(second.status).toBe(0);
+      expect(second.stderr).toContain("reported, not handed back again");
+      const clean = run(["hook"], event(root, "I changed the retry count in webhook.js to three."));
+      expect(clean.status).toBe(0);
+      expect(clean.stdout).toContain("Word check: no finding");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("without a readable transcript the receipt says the words were not given; other events and empty replies block nothing", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-hook-cli-"));
+    try {
+      const noWords = run(["hook"], event(root, "I changed the retry count."));
+      expect(noWords.status).toBe(0);
+      expect(noWords.stdout).toContain("Task words: not given");
+      expect(noWords.stderr).toContain("were not found in the transcript");
+      const empty = run(["hook"], event(root, ""));
+      expect(empty.status).toBe(0);
+      expect(empty.stdout).toBe("");
+      const other = run(["hook"], JSON.stringify({ hook_event_name: "PreToolUse" }));
+      expect(other.status).toBe(1);
+      expect(other.stdout).toBe("");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("--config prints the entry with this fixed release and writes nothing", () => {
+    const result = run(["hook", "--config"]);
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).hooks.Stop[0].hooks[0].command).toBe("npx -y @promptaudit/tronm@0.16.0 hook");
+    expect(result.stderr).toContain("Nothing was written");
+  });
 });

@@ -241,7 +241,8 @@ describe("a receipt that carries a work contract", () => {
     expect(block.split("\n")[0]).toBe("🟢 TRONM · Wortprüfung ohne Befund · Vertragsbedingungen erfüllt · Auftragsinhalt ungeprüft · keine Eingrenzung erkannt");
     expect(block).toContain("[v7]");
     expect(block).toContain(`Arbeitsvertrag: ${snapshot.contractId.slice(0, 12)} · Stand ${snapshot.snapshotCode.slice(0, 12)} · Bedingungen erfüllt · 0 Haltegrund/-gründe`);
-    expect(block).toContain("ungenannte Dateien sind nicht erfasst");
+    expect(block).toContain("der übrigen Dateien im Projektordner nach Name und Hash innerhalb fester Grenzen");
+    expect(block).not.toContain("nicht erfasst");
     const ok = await verifyWitness(`${said}\n${block}`, root, V, "de");
     expect(ok.status).toBe("matches");
     expect(ok.contract).toBe("not-compared");
