@@ -512,7 +512,7 @@ TRONM is MIT licensed and asks for no account, key or payment of its own. You ad
    ```
 
 4. Quit Claude Desktop completely and start it again.
-5. Ask in a new chat: "Which TRONM tools do you have?" The answer should list twenty tools with the published 0.15.0. Claude Desktop asks for your approval before a tool runs.
+5. Ask in a new chat: "Which TRONM tools do you have?" The answer should list twenty tools with the published 0.16.0. Claude Desktop asks for your approval before a tool runs.
 
 Add `"--dir", "/path/to/your/project"` to `args` when the AI should read the `TRONM.md` of one project. The file is strict JSON: one missing quote or extra comma and the client starts no server.
 
