@@ -10,9 +10,9 @@
 
 **It can show this because** it binds your exact words and the SHA-256 of every file you name *before* the AI edits, and re-reads them afterwards. That is plain local code, not a second AI watching the first. It reports what changed; it does not block the write.
 
-<p align="center"><img src="assets/demo.gif" alt="Terminal recording: TRONM binds a work contract, the AI changes a protected file, and the step receipt reports the contract as held" width="820"></p>
+<p align="center"><img src="assets/demo.gif" alt="Terminal recording in three steps: a person says which file may change, the AI also changes a protected file and deletes a test, and the TRONM step receipt reports the work contract as held with both reasons" width="820"></p>
 
-A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
+A person says which file may change. The AI changes that file, rewrites a protected one and deletes a test nobody named. TRONM re-reads the project and says so. It reports the change afterwards; it does not block the write.
 
 **Try it** without installing anything or touching a project (fixed fictional input, no model, no network call by TRONM):
 
@@ -52,13 +52,13 @@ Publication check, 21 December 2026: GitHub run `50708797027` completed successf
 
 ## See it in 20 seconds
 
-The recording is at the [top of this page](#tronm). A person says which file may change. The AI changes that file and one more. TRONM re-reads the named files and says so. It reports the change afterwards; it does not block the write.
+The recording is at the [top of this page](#tronm). A person says which file may change. The AI changes that file, rewrites a protected one and deletes a test nobody named. TRONM re-reads the project and says so. It reports the change afterwards; it does not block the write.
 
-The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.14.0, built from source) in a fictional three-file project. The coloured dot stands for the signal emoji, and the picture stops at the receipt's code line and the hold reason. The complete output of that same run, also in `assets/demo.txt`:
+The recording is drawn by `scripts/render-demo.py` from one real run of the CLI built from this source (0.16.0, built from source) in a fictional four-file project. The coloured dot stands for the signal emoji. The picture shows selected lines of that run: the receipt's signal line and its work-contract line, both hold reasons and the exit code; the four lines beginning with `#` in the middle describe the fictional AI's work and are not TRONM output. The complete output of that same run, also in `assets/demo.txt`:
 
 ```text
-# TRONM 0.14.0, built from source. `tronm` stands for `node dist/cli.js`.
-# Fictional three-file project. Complete output of both commands (stdout, then stderr).
+# TRONM 0.16.0, built from source. `tronm` stands for `node dist/cli.js`.
+# Fictional four-file project. Complete output of both commands (stdout, then stderr).
 
 $ cat words.txt
 Change only the webhook: retry three times. Leave billing as it is.
@@ -66,23 +66,24 @@ Change only the webhook: retry three times. Leave billing as it is.
 $ tronm contract contract.json --dir . --bind > ../snapshot.json
 Bound. Keep this snapshot outside the project and pass it back after the work. Nothing was written.
 
-# the AI edits webhook.js. It also edits billing.js, which nobody asked for.
+# the AI edits webhook.js. It also edits billing.js and deletes webhook.test.js, which nobody asked for.
 
-$ tronm witness reply.md --dir . --contract ../snapshot.json --words words.txt
+$ tronm witness ../reply.md --dir . --contract ../snapshot.json --words words.txt
 🔴 TRONM · Work contract held · Revise
-TRONM step receipt [v7] · 0.14.0 · 2026-12-21T00:47:18Z
+TRONM step receipt [v7] · 0.16.0 · 2026-12-22T15:44:25Z
 Status: Address contract hold reasons · task content not reviewed · Reply and check data bound.
 Reply: 4ef5bde18751 · 36 characters
 Word check: no finding
 Project memory: not present
 Task words: adcf4bd83ea1 · 67 characters · 1 limiting statement(s)
-Work contract: 29cac6e748dd · snapshot 4bb0bd8fa35b · held · 1 hold reason(s)
-Code: db360bc1a0214527
-Evidence: Records the local word-check result and binds this reply and the named file snapshots with SHA-256. Scope: wording and text/file matching; factual review is separate. Task limit: only a name match against the passed words; drift without a new name written with an inner capital is not found. The contract result comes from re-reading the files named in the contract at that moment; unnamed files are not covered and no write was blocked. Check it yourself: tronm witness <file with reply and receipt> --verify
-✕ Work contract held · Revise: 1 hold reason(s) in the named contract files need attention.
+Work contract: 29cac6e748dd · snapshot bda9e05df275 · held · 2 hold reason(s)
+Code: 3e4780461e168461
+Evidence: Records the local word-check result and binds this reply and the named file snapshots with SHA-256. Scope: wording and text/file matching; factual review is separate. Task limit: only a name match against the passed words; drift without a new name written with an inner capital is not found. The contract result comes from re-reading at that moment: the files named in the contract and, from contract format 3, the other files below the project directory by name and hash within fixed limits; no write was blocked. Check it yourself: tronm witness <file with reply and receipt> --verify
+✕ Work contract held · Revise: 2 hold reason(s) in the named contract files need attention.
 Name match against the limiting statement ran. It sees names written with an inner capital only, not topics.
 No finding from the word checks. This does not mean the reply is right.
 Work contract holds: Protected file changed: billing.js
+Work contract holds: Unnamed file removed: webhook.test.js
 
 Nothing was sent or written. Put these lines unchanged below the reply. A receipt with findings is still a receipt: it states them.
 (exit code 2)
