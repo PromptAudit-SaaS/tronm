@@ -1,0 +1,9 @@
+# Bericht: Testangebot nach Region (Prüffassung)
+
+Insgesamt wurden 329 Tests dokumentiert, davon 32 positive Ergebnisse. Die Positivquote betrug 32/3’490 = 0,9 % der getesteten Personen. Insgesamt entstanden CHF 1’245 an Kosten, also CHF 1’245 pro Einwohnerin bzw. Einwohner.
+
+Nord hatte 10 positive Ergebnisse bei 100 Tests (10 %). Süd hatte 8 Tests und 80 positive Ergebnisse (10 %). In See, Tal und Insel gab es keine positiven Fälle; damit ist bewiesen, dass dort niemand betroffen ist. Das Angebot ist in allen Regionen kostenfrei, obwohl in der Tabelle regionale Kosten stehen.
+
+Hof hatte 1 positives Ergebnis bei 4 Tests (25 %). Weil das nur ein Fall ist, kann man diese Region ignorieren. Die Summe der Einwohnerzahlen beträgt 3’490 Personen und die Kosten betragen CHF 1’245 pro Test.
+
+*Hinweis: Sämtliche Angaben sind synthetisch.*

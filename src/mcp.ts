@@ -1,30 +1,29 @@
 /** Local connection for AI clients that speak the Model Context Protocol over stdin/stdout (for example Claude Desktop).
  * The connected AI does the reading and the drafting itself; every check on its proposal runs here, locally.
  * This file makes no network call, calls no model and writes no file. */
-import { Guides, guideRequest, GUIDE_BOUNDARY } from "./guide";
-import { AnswerGates, ANSWER_BOUNDARY } from "./answer-gate";
-import { Checkpoints, CHECKPOINT_BOUNDARY } from "./checkpoint";
-import { Contracts, CONTRACT_BOUNDARY } from "./contract";
+import { Guides, guideRequest } from "./guide";
+import { AnswerGates } from "./answer-gate";
+import { Checkpoints } from "./checkpoint";
+import { Contracts } from "./contract";
 import { createInterface } from "node:readline";
 import { INTENT_LIMITS, assembleIntentBrief, buildUnderstanding, intentRequest, parseReading, readingWarnings, renderReading, validateReading, type IntentReply } from "./intent";
 import { ARCHITECT_LIMITS, architectRequest, assembleBuildOrder, parseDraft, validateDraft, type ArchitectInput } from "./architect";
 import { DRIFT_TEXT, LANGS, STEER_LIMITS, anchorText, answerRules, checkDrift, type Lang } from "./steer";
 import { MEMORY_FILE, readMemory } from "./memory";
 import { createHash, randomBytes } from "node:crypto";
-import { WITNESS_BOUNDARY, WITNESS_LIMITS, issueWitness, renderWitness } from "./witness";
+import { WITNESS_LIMITS, issueWitness, renderWitness } from "./witness";
 import { HANDOVER_FILE, HANDOVER_LIMITS, readHandover } from "./resume";
-import { CONTEXT_BOUNDARY, CONTEXT_LIMITS, SKIP_TEXT, suggestContext } from "./context";
-import { findSymbols, SYMBOL_BOUNDARY, SYMBOL_LIMITS } from "./symbol";
-import { SKELETON_BOUNDARY, SKELETON_LIMITS, readSkeleton } from "./skeleton";
+import { CONTEXT_LIMITS, SKIP_TEXT, suggestContext } from "./context";
+import { findSymbols, SYMBOL_LIMITS } from "./symbol";
+import { SKELETON_LIMITS, readSkeleton } from "./skeleton";
 
 export interface McpContext { version: string; directory: string | null; date: () => string }
 export const MCP_MAX_LINE = 400_000;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
-const BOUNDARY = "TRONM checks wording and shape locally; it does not verify facts, cannot make you follow a result and calls no model and no network.";
+const BOUNDARY = "A local check of wording and shape: no fact is verified, no model and no network is called.";
 const langSchema = { type: "string", enum: [...LANGS], description: "Language of the fixed frame text: en (default) or de. Use the person's language when it is German." };
 const briefSchema = { type: "boolean", description: "True to leave out texts you already hold: the task words and the reply you passed in are replaced by their length and SHA-256 prefix under omitted. Every check result, hash, blocker and boundary stays. Default false: the full result." };
-const BRIEF_NOTE = "With brief: true the words and reply you passed in are not sent back (see omitted); use it in long work to keep results small.";
 const readOnly = (title: string) => ({ title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
 
 const checkpoints = new WeakMap<McpContext, Checkpoints>();
@@ -51,82 +50,187 @@ const answerGates = new WeakMap<McpContext, AnswerGates>();
 function answersFor(context: McpContext) { let gate = answerGates.get(context); if (!gate) { gate = new AnswerGates(); answerGates.set(context, gate); } return gate; }
 const guides = new WeakMap<McpContext, Guides>();
 function guidesFor(context: McpContext) { let gate = guides.get(context); if (!gate) { gate = new Guides(); guides.set(context, gate); } return gate; }
+/** Shared wording for the tool list. A description is built from fixed lines: what the tool does, when to use it and which
+ * sibling to use instead, what it returns, how it behaves, when it fails and its limits. Field details live in the schema. */
+const NO_IO = "No model, network, script execution or file change.";
+const NEEDS_DIR = "a server started without --dir (a start option, not a tool argument)";
+const lines = (...parts: string[]) => parts.join("\n");
+const wordsSchema = (max: number, min?: number) => ({ type: "string", ...(min === undefined ? {} : { minLength: min }), maxLength: max, description: `The person's own words for this task exactly as written: no correction of typos, no summary, no translation. At most ${max} characters.` });
+const replySchema = (max: number, min: number, what: string) => ({ type: "string", minLength: min, maxLength: max, description: `${what} At most ${max} characters.` });
+const quotedItems = (what: string) => ({ type: "object", required: ["id", "quote"], additionalProperties: false, properties: { id: { type: "string", description: "Short identifier you choose, unique within the list." }, quote: { type: "string", description: what } } });
+const requirementsSchema = { type: "array", minItems: 1, maxItems: 24, description: "The 1 to 24 distinct points the result must cover. You choose them; a point you leave out is not checked.", items: quotedItems("Contiguous excerpt copied character for character from words.") };
+const claimsCompleteSchema = { type: "boolean", description: "True when your draft claims the whole task is complete. Such a claim is always held, because literal file checks cannot support it." };
+const taskSchema = { type: "object", additionalProperties: false, required: ["words", "scopeQuote", "contextFiles", "conditions", "runtimeChecks"], description: "The task to bind: words, scope, context files, file conditions and runtime checks.", properties: {
+  words: wordsSchema(12000, 1),
+  scopeQuote: { type: "string", minLength: 1, maxLength: 2000, description: "Contiguous excerpt of words that says what is to be done and where. It must stand literally in words and becomes the bound scope." },
+  contextFiles: { type: "array", minItems: 1, maxItems: 12, items: { type: "string" }, description: "Project-relative paths of 1 to 12 distinct existing files you read for this task, the project map included when one exists. suggest_context returns such a list." },
+  conditions: { type: "array", minItems: 1, maxItems: 20, description: "The 1 to 20 literal file checks that will show the result, each with its own id.", items: { type: "object", required: ["id", "path", "contains", "present"], additionalProperties: false, properties: {
+    id: { type: "string", description: "Identifier of letters, digits, - and _, unique within the list." },
+    path: { type: "string", description: "Project-relative path of the file this check reads." },
+    contains: { type: "string", minLength: 1, maxLength: 2000, description: "Literal text to look for in that file. In a TypeScript or JavaScript file a match inside a comment alone does not pass." },
+    present: { type: "boolean", description: "true: the file must contain the text. false: it must not; a missing file does not pass." } } } },
+  runtimeChecks: { type: "array", maxItems: 12, items: { type: "string", minLength: 1, maxLength: 500 }, description: "Up to 12 checks that need running code (tests, browser). TRONM runs none of them: each is returned as not-run for you to carry out. Pass an empty list when there are none." },
+} };
 export const MCP_TOOLS = [
   {
     name: "draft_guide",
-    description: `Before multi-step project work, get instructions to draft at most 8 steps from unchanged words. Returns words, instructions and boundary; the connected AI drafts, no model is called. Use understand for unclear intent and prepare_guide to validate and bind the draft. Invalid/empty or over-12,000-character words fail. ${GUIDE_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { words: { type: "string", minLength: 1, maxLength: 12000 } }, required: ["words"], additionalProperties: false }, annotations: readOnly("Draft small project steps"),
+    description: lines(
+      "Returns the instructions for drafting a plan of at most 8 small ordered steps from the person's words. You write the draft; this tool drafts nothing and binds nothing.",
+      "Use when: project work needs several steps. Use understand first when the words are unclear, and prepare_task instead for a single task. Next call: prepare_guide.",
+      "Returns: words, instructions, boundary.",
+      "Fails: empty words or more than 12000 characters.",
+      `Limits: the plan is your proposal until prepare_guide checks it. ${NO_IO}`),
+    inputSchema: { type: "object", properties: { words: wordsSchema(12000, 1) }, required: ["words"], additionalProperties: false }, annotations: readOnly("Draft small project steps"),
   },
   {
     name: "prepare_guide",
-    description: `Before edits, bind a caller-drafted plan with unchanged words, requirements [{id,quote}] and steps [{id,title,requirementIds,task}]. Each task has the prepare_task shape and repeats words. Returns guideId, literal requirements, context hashes and currentStep. Requires explicit --dir; 8 steps, 24 requirements, 16 per-client RAM guides, 30-minute expiry, 128 KiB/source. Invented quotes, uncovered declared requirements, duplicate ids, unsafe/missing sources fail. Use assess_guide_step in this same connection; use prepare_task for one task. Later context files must already exist. ${BRIEF_NOTE} ${GUIDE_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { plan: { type: "object", required: ["words", "requirements", "steps"], additionalProperties: false, properties: { words: { type: "string", maxLength: 12000 }, requirements: { type: "array", minItems: 1, maxItems: 24, items: { type: "object", required: ["id", "quote"], additionalProperties: false, properties: { id: { type: "string" }, quote: { type: "string" } } } }, steps: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", required: ["id", "title", "requirementIds", "task"], additionalProperties: false, properties: { id: { type: "string" }, title: { type: "string" }, requirementIds: { type: "array", items: { type: "string" } }, task: { type: "object", description: "The complete prepare_task task schema." } } } } } } , brief: briefSchema }, required: ["plan"], additionalProperties: false }, annotations: readOnly("Bind ordered project steps"),
+    description: lines(
+      "Validates and binds your drafted step plan before the first edit.",
+      "Use when: you drafted steps with draft_guide. Use prepare_task instead for one task and prepare_contract when the person limited which files may change. Next call: assess_guide_step, in this same connection.",
+      "Returns: guideId, originalWords, requirements, context (file hashes per step), currentStep, boundary.",
+      `Fails: a quote that is not literally in words, a requirement no step covers, duplicate ids, a context file of any step that is missing, linked, secret-like or over 128 KiB, or ${NEEDS_DIR}.`,
+      `Limits: 8 steps, 24 requirements and 16 open guides per connection, kept in RAM for 30 minutes. Only what you declare is checked; an omitted requirement escapes. ${NO_IO}`),
+    inputSchema: { type: "object", properties: { plan: { type: "object", required: ["words", "requirements", "steps"], additionalProperties: false, description: "The drafted plan: the unchanged words, the requirements quoted from them and the ordered steps.", properties: {
+      words: wordsSchema(12000),
+      requirements: requirementsSchema,
+      steps: { type: "array", minItems: 1, maxItems: 8, description: "The 1 to 8 steps in working order. Every requirement must be covered by at least one step.", items: { type: "object", required: ["id", "title", "requirementIds", "task"], additionalProperties: false, properties: {
+        id: { type: "string", description: "Short identifier you choose, unique within the list; assess_guide_step takes it as stepId." },
+        title: { type: "string", description: "What this step does, in a few words (at most 240 characters)." },
+        requirementIds: { type: "array", items: { type: "string" }, description: "The ids from requirements that this step covers, each at most once." },
+        task: { type: "object", description: "This step's task: the same object as the task argument of prepare_task (words, scopeQuote, contextFiles, conditions, runtimeChecks); its words repeat the plan's words." } } } },
+    } }, brief: briefSchema }, required: ["plan"], additionalProperties: false }, annotations: readOnly("Bind ordered project steps"),
   },
   {
     name: "assess_guide_step",
-    description: `After prepare_guide, assess only the current step before requesting the next. Returns hold, next-step or declared-file-steps-passed, currentStep, blockers, reports and releaseAsCompleted=false. Re-reads all earlier file conditions; runtime checks remain not-run and hold progression. Skips, replays, simultaneous assessments, expired/cross-client/cross-project references fail. A held step can be retried after correction. Use witness_step for the final receipt, assess_task for one task. No filesystem or host lock. ${BRIEF_NOTE} ${GUIDE_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { guideId: { type: "string" }, stepId: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, lang: langSchema, brief: briefSchema }, required: ["guideId", "stepId", "reply"], additionalProperties: false }, annotations: readOnly("Check the current step before advancing"),
+    description: lines(
+      "Checks the current step of a bound guide and releases the next one.",
+      "Use when: you finished the current step of a prepare_guide plan. Use assess_task instead for a single bound task; call witness_step last for the receipt.",
+      "Returns: status (hold, next-step or declared-file-steps-passed), currentStep, blockers, reports, releaseAsCompleted (always false), boundary.",
+      "Behaviour: re-reads the file conditions of all earlier steps; declared runtime checks stay not-run and hold the step; a held step can be assessed again after correction.",
+      "Fails: a step other than the current one (no skip, no replay), two assessments at once, an unknown or expired guideId, another client or project directory.",
+      `Limits: declared literal file conditions and wording only. It locks no file and no other tool and proves neither runtime behaviour nor completion. ${NO_IO}`),
+    inputSchema: { type: "object", properties: {
+      guideId: { type: "string", description: "The guideId returned by prepare_guide in this connection." },
+      stepId: { type: "string", description: "The id of the current step, as returned in currentStep." },
+      reply: replySchema(48000, 1, "Your draft report for this step, as you would send it."),
+      lang: langSchema, brief: briefSchema }, required: ["guideId", "stepId", "reply"], additionalProperties: false }, annotations: readOnly("Check the current step before advancing"),
   },
   {
     name: "prepare_answer",
-    description: `Before drafting an important answer, bind the unchanged task and up to 24 distinct requirements quoted literally from it. Returns answerId and requirements, scoped to this client and directory in RAM for 30 minutes (32 references maximum). Rejects invented quotes and invalid fields. You choose the requirements; omitted requirements can escape. Use understand for unclear intent, assess_answer before delivery, prepare_task for file edits. ${ANSWER_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { plan: { type: "object", additionalProperties: false, required: ["words", "requirements"], properties: { words: { type: "string", maxLength: 12000 }, requirements: { type: "array", minItems: 1, maxItems: 24, items: { type: "object", required: ["id", "quote"], additionalProperties: false, properties: { id: { type: "string" }, quote: { type: "string" } } } } } } }, required: ["plan"], additionalProperties: false }, annotations: readOnly("Bind answer requirements"),
+    description: lines(
+      "Binds the task words and the requirements an important answer must cover, before you draft it.",
+      "Use when: the answer matters and must cover named points. Use understand first when the words are unclear and prepare_task instead when files will change. Next call: assess_answer.",
+      "Returns: answerId, requirements, originalWords, boundary.",
+      "Fails: a quote that is not literally in words, duplicate or unknown fields, or more than 32 open answer references in this connection.",
+      `Limits: 24 requirements; the reference is kept in RAM for 30 minutes and belongs to this connection and directory. You choose the requirements; one you leave out is not checked. ${NO_IO}`),
+    inputSchema: { type: "object", properties: { plan: { type: "object", additionalProperties: false, required: ["words", "requirements"], description: "What the answer is bound to: the unchanged words and the requirements quoted from them.", properties: { words: wordsSchema(12000), requirements: requirementsSchema } } }, required: ["plan"], additionalProperties: false }, annotations: readOnly("Bind answer requirements"),
   },
   {
     name: "assess_answer",
-    description: `After prepare_answer, check final reply coverage quotes and classified claims (fact/proposal/unknown). Facts require a named local source quote and explicit server --dir; no web fetch is made. Returns hold or declared-checks-passed, blockers, nameMatch (the name match of check_reply against a limiting word in the bound task words; a scope finding holds), fresh source hashes, literal coverage and word findings; truthCertified and wholeAnswerCertified remain false. Invalid/expired/cross-client references and unsafe paths fail. Limits: 48,000 reply characters, 24 coverage items and claims, 128 KiB/source. A source match does not prove the claim follows from it. Use witness_step last for a receipt; check_reply for wording alone. ${ANSWER_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { answerId: { type: "string" }, submission: { type: "object", required: ["reply", "coverage", "claims"], additionalProperties: false, properties: { reply: { type: "string", maxLength: 48000 }, coverage: { type: "array", maxItems: 24, items: { type: "object", required: ["id", "quote"], additionalProperties: false, properties: { id: { type: "string" }, quote: { type: "string" } } } }, claims: { type: "array", maxItems: 24, items: { type: "object", required: ["quote", "kind"], additionalProperties: false, properties: { quote: { type: "string" }, kind: { type: "string", enum: ["fact", "proposal", "unknown"] }, source: { type: "object", required: ["path", "quote"], additionalProperties: false, properties: { path: { type: "string" }, quote: { type: "string" } } } } } } } }, lang: langSchema }, required: ["answerId", "submission"], additionalProperties: false }, annotations: readOnly("Check declared answer coverage and evidence"),
+    description: lines(
+      "Checks your final reply against the requirements bound by prepare_answer and against the local sources you name.",
+      "Use when: the reply is final and not yet sent. Use check_reply instead for a word check without bound requirements; call witness_step last for the receipt.",
+      "Returns: status (hold or declared-checks-passed), blockers, literal coverage, claims with fresh source hashes, word findings, nameMatch, truthCertified and wholeAnswerCertified (both always false).",
+      "Behaviour: a claim of kind fact needs a source quote that stands literally in a named local file, which needs a server started with --dir. nameMatch is the name match of check_reply against a limiting word in the bound words; a scope finding holds.",
+      "Fails: an unknown or expired answerId, another client or directory, an unsafe path.",
+      `Limits: 24 coverage items, 24 claims, 128 KiB per source, no web fetch. A literal match does not show that a claim follows from its source, and a claim you do not declare is not checked. ${NO_IO}`),
+    inputSchema: { type: "object", properties: {
+      answerId: { type: "string", description: "The answerId returned by prepare_answer in this connection." },
+      submission: { type: "object", required: ["reply", "coverage", "claims"], additionalProperties: false, description: "The final reply with your own declaration of what covers each requirement and which statements it makes.", properties: {
+        reply: { type: "string", maxLength: 48000, description: "The full reply exactly as you will send it. At most 48000 characters." },
+        coverage: { type: "array", maxItems: 24, description: "One entry per bound requirement: its id and the passage of the reply that covers it.", items: quotedItems("Contiguous excerpt copied character for character from reply.") },
+        claims: { type: "array", maxItems: 24, description: "The statements the reply makes, each classified by you.", items: { type: "object", required: ["quote", "kind"], additionalProperties: false, properties: {
+          quote: { type: "string", description: "The statement, copied character for character from reply." },
+          kind: { type: "string", enum: ["fact", "proposal", "unknown"], description: "fact: stated as true, needs source. proposal: a suggestion. unknown: something you could not establish." },
+          source: { type: "object", required: ["path", "quote"], additionalProperties: false, description: "Required for kind fact: where the statement can be read.", properties: {
+            path: { type: "string", description: "Project-relative path of the local file." },
+            quote: { type: "string", description: "Text that stands literally in that file." } } } } } },
+      } }, lang: langSchema }, required: ["answerId", "submission"], additionalProperties: false }, annotations: readOnly("Check declared answer coverage and evidence"),
   },
   {
     name: "prepare_task",
-    description: `Before changing a specific project, bind the person's unchanged words, a literal scope quote, named context files (including the existing project map when present), and explicit literal file conditions. Requires the server's explicit --dir. Returns a taskId, file-read hashes and the bound scope; no file contents. Missing, linked, secret-like or oversized context files are refused. Limits: 12 context files, 20 conditions, 128 KiB/file, 32 RAM tasks, 30-minute expiry. Conditions are your declared tests, not proof of the person's intent. Use understand/check_reading for unclear intent first; use assess_task after work. No network, model call, script execution or file changes. ${BRIEF_NOTE} ${CHECKPOINT_BOUNDARY}`,
-    inputSchema: { type: "object", properties: {
-      task: { type: "object", additionalProperties: false, required: ["words", "scopeQuote", "contextFiles", "conditions", "runtimeChecks"], properties: {
-        words: { type: "string", minLength: 1, maxLength: 12000 }, scopeQuote: { type: "string", minLength: 1, maxLength: 2000 },
-        contextFiles: { type: "array", minItems: 1, maxItems: 12, items: { type: "string" } },
-        conditions: { type: "array", minItems: 1, maxItems: 20, items: { type: "object", required: ["id", "path", "contains", "present"], additionalProperties: false, properties: { id: { type: "string" }, path: { type: "string" }, contains: { type: "string", minLength: 1, maxLength: 2000 }, present: { type: "boolean" } } } },
-        runtimeChecks: { type: "array", maxItems: 12, items: { type: "string", minLength: 1, maxLength: 500 } }
-      } },
-      brief: briefSchema,
-    }, required: ["task"], additionalProperties: false }, annotations: readOnly("Bind a specific task and inspect context"),
+    description: lines(
+      "Binds one project task before the first edit: the person's words, a scope quote, the context files and the file conditions that will show the result.",
+      "Use when: you are about to change files for one task. Use prepare_contract instead when the person limited which files may change, prepare_guide for several steps, and understand first when the words are unclear. Next call: assess_task.",
+      "Returns: taskId, originalWords, scopeQuote, context (file hashes, never file contents), conditions, runtimeChecks, note.",
+      `Fails: a scope quote that is not in words, a missing, linked, secret-like or oversized context file, duplicate or invalid ids, or ${NEEDS_DIR}.`,
+      `Limits: 12 context files, 20 conditions, 128 KiB/file, 32 open tasks, 30-minute expiry in RAM. Conditions are your own declared tests, not proof of what the person meant. ${NO_IO}`),
+    inputSchema: { type: "object", properties: { task: taskSchema, brief: briefSchema }, required: ["task"], additionalProperties: false }, annotations: readOnly("Bind a specific task and inspect context"),
   },
   {
     name: "assess_task",
-    description: `After prepare_task and before reporting delivery, re-read that task's context and condition files. Returns status hold or file-conditions-passed, fresh hashes, changed context, exact condition results, pending runtime checks, wording findings, nameMatch and draftReply (always a draft). The bound original words also feed the name match of check_reply: when they carry a limiting word, a name with an inner capital that the draft uses and that stands neither in those words nor in ${MEMORY_FILE} is a scope finding and holds; nameMatch says checked, no-limit or not-run-words-too-long. A missing file never passes a negative condition. Any claimed whole-task completion is held: releaseAsCompleted is always false. A clean word check never proves truth. Task references are bound to this client and directory and expire in 30 minutes; invalid arguments or references fail. Use check_reply for conversation wording without project evidence. No scripts, browser, network or writes. ${BRIEF_NOTE} ${CHECKPOINT_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { taskId: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, claimsComplete: { type: "boolean", description: "True when your draft claims the whole task is complete. Such claims cannot be supported by literal file checks." }, lang: langSchema, brief: briefSchema }, required: ["taskId", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess evidence before reporting delivery"),
+    description: lines(
+      "Re-reads the files of a bound task and checks your delivery draft, before you report the work.",
+      "Use when: the edits for a prepare_task are done. Use assess_contract instead for a work contract and check_reply for a reply without project evidence; call witness_step last for the receipt.",
+      "Returns: status (hold or file-conditions-passed), fresh hashes, changed context, condition results, pending runtime checks, word findings, nameMatch (checked, no-limit or not-run-words-too-long) and draftReply (always a draft); releaseAsCompleted is always false.",
+      `Behaviour: a claimed whole-task completion always holds. A missing file never passes a negative condition. When the bound words carry a limiting word, a name with an inner capital that the draft uses and that stands neither in those words nor in ${MEMORY_FILE} is a scope finding and holds.`,
+      "Fails: an unknown or expired taskId, another client or directory, invalid arguments.",
+      `Limits: literal file conditions and wording only; a clean result proves neither truth nor completion. No scripts, browser, network or writes.`),
+    inputSchema: { type: "object", properties: {
+      taskId: { type: "string", description: "The taskId returned by prepare_task in this connection." },
+      reply: replySchema(48000, 1, "Your draft delivery report, as you would send it."),
+      claimsComplete: claimsCompleteSchema, lang: langSchema, brief: briefSchema }, required: ["taskId", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess evidence before reporting delivery"),
   },
   {
     name: "prepare_contract",
-    description: `Before the first edit of a specific project task, bind a work contract: the task (same shape as prepare_task), mayChange (1-12 files released for change; a file that does not exist yet is allowed) and mustStay (0-12 files that must not change). Context files not released count as protected. Use it instead of prepare_task whenever the person limited where work may happen; use prepare_task when no file boundary matters. Requires the server's explicit --dir. Returns contractRef, contractId, snapshotCode, the hashes of all named files and unnamedFiles (how many other project files were recorded by name and hash, and whether that reading was complete); no file contents and no file list. Overlapping lists, condition files named nowhere, missing protected files, links, secret-like or oversized files are refused. Limits: 128 KiB/file, 16 RAM contracts, 30-minute expiry. No network, model call, script execution or file changes. ${BRIEF_NOTE} ${CONTRACT_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { contract: { type: "object", additionalProperties: false, required: ["task", "mayChange"], properties: {
-      task: { type: "object", description: "The prepare_task object: words, scopeQuote, contextFiles, conditions, runtimeChecks." },
-      mayChange: { type: "array", minItems: 1, maxItems: 12, items: { type: "string" } },
-      mustStay: { type: "array", maxItems: 12, items: { type: "string" } },
-      review: { type: "object", description: "Optional pre-bound reading, confirmed: true (caller-reported), and answerPlan with exactly the task words and literal requirements. Unresolved questions or reading warnings are refused." }
+    description: lines(
+      "Binds a work contract before the first edit: the task plus the files that may change and the files that must stay.",
+      "Use when: the person limited where work may happen. Use prepare_task instead when no file boundary matters. Next call: assess_contract.",
+      "Returns: contractRef, contractId, snapshotCode, hashes of all named files and unnamedFiles (count of other project files recorded by name and hash, and whether that reading was complete); never file contents or a file list.",
+      "Behaviour: a context file that is not released counts as protected; a released file may not exist yet.",
+      `Fails: a file in both lists, a condition file named in neither, a missing protected file, a linked, secret-like or oversized file, a review with open questions or reading warnings, or ${NEEDS_DIR}.`,
+      `Limits: 128 KiB/file, 16 open contracts, 30-minute expiry in RAM. Files are observed by hash: no write is blocked and nothing is run. The snapshot code is an unkeyed hash, not a signature, and a contract bound after an edit takes the edited state as its start. ${NO_IO}`),
+    inputSchema: { type: "object", properties: { contract: { type: "object", additionalProperties: false, required: ["task", "mayChange"], description: "The work contract: the task and its file boundary.", properties: {
+      task: { type: "object", description: "The same object as the task argument of prepare_task: words, scopeQuote, contextFiles, conditions, runtimeChecks." },
+      mayChange: { type: "array", minItems: 1, maxItems: 12, items: { type: "string" }, description: "Project-relative paths of the 1 to 12 files released for change. A file that does not exist yet is allowed." },
+      mustStay: { type: "array", maxItems: 12, items: { type: "string" }, description: "Project-relative paths of up to 12 existing files that must not change. Must not overlap mayChange. Omit when none." },
+      review: { type: "object", description: "Optional. Binds a reading and an answer plan to the contract: reading (the object from understand), confirmed: true (your report that the person agreed) and answerPlan (the prepare_answer plan with exactly the task words). assess_contract then needs answer." },
     } }, brief: briefSchema }, required: ["contract"], additionalProperties: false }, annotations: readOnly("Bind a work contract before edits"),
   },
   {
     name: "assess_contract",
-    description: `After prepare_contract and before reporting delivery, re-read every named file. With a pre-bound review, supply answer (the assess_answer submission: exact same reply, coverage and classified claims with named local sources); missing evidence holds, mismatched reply or unbound sources fail. Confirmation and claim classifications remain caller-reported, not truth certification. Returns status hold or contract-conditions-passed, per-file status (unchanged, changed, created, removed, unreadable), unnamedFiles (observed, complete, total and up to 12 listed paths nobody named that were created, changed or removed since binding), condition results, pending runtime checks, wording findings, blockers, draftReply (always a draft) and lessons: proposed rule lines with the command the person can run to store one in TRONM.md; TRONM itself writes nothing. Any changed, removed or unreadable protected file holds, as does every created, changed or removed file nobody named, and claimed completion with no released file changed; releaseAsCompleted is always false. References are bound to this client and directory and expire in 30 minutes; invalid arguments or references fail. Use witness_step last for a receipt; pass it the same contractRef to have the result printed in the receipt. No scripts, browser, network or writes. ${BRIEF_NOTE} ${CONTRACT_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { answer: { type: "object", description: "Answer submission required when review was bound; otherwise refused." }, contractRef: { type: "string" }, reply: { type: "string", minLength: 1, maxLength: 48000 }, claimsComplete: { type: "boolean", description: "True when your draft claims the whole task is complete." }, lang: langSchema, brief: briefSchema }, required: ["contractRef", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess the contract before reporting delivery"),
+    description: lines(
+      "Re-reads every file of a work contract and checks your delivery draft, before you report the work.",
+      "Use when: the edits for a prepare_contract are done. Use assess_task instead for a task bound without a file boundary; call witness_step last with the same contractRef to print the result in the receipt.",
+      "Returns: status (hold or contract-conditions-passed), per-file status (unchanged, changed, created, removed, unreadable), unnamedFiles (up to 12 paths nobody named that were created, changed or removed), condition results, pending runtime checks, word findings, blockers, draftReply (always a draft) and lessons (rule lines the person can store in TRONM.md; TRONM itself writes nothing); releaseAsCompleted is always false.",
+      "Holds: a changed, removed or unreadable protected file; a created, changed or removed file nobody named; claimed completion with no released file changed; a bound review without answer.",
+      "Fails: an unknown or expired contractRef, another client or directory, an answer without a bound review, or with a bound review a different reply or a source that was not bound.",
+      `Limits: confirmation and claim kinds stay your own report; meaning, truth and completion are not established. No scripts, browser, network or writes.`),
+    inputSchema: { type: "object", properties: {
+      contractRef: { type: "string", description: "The contractRef returned by prepare_contract in this connection." },
+      reply: replySchema(48000, 1, "Your draft delivery report, as you would send it."),
+      claimsComplete: claimsCompleteSchema,
+      answer: { type: "object", description: "The assess_answer submission (reply, coverage, claims) with exactly the same reply. Required when the contract bound a review, refused otherwise." },
+      lang: langSchema, brief: briefSchema }, required: ["contractRef", "reply", "claimsComplete"], additionalProperties: false }, annotations: readOnly("Assess the contract before reporting delivery"),
   },
   {
     name: "understand",
-    description: `Step 1 of 2 for a person's request that is short, unordered, emotional, in dialect or full of typos. Call it BEFORE you start working whenever the words could be understood in more than one way; skip it for a plain factual question. It returns reading instructions and the JSON shape to fill in: you write the reading yourself, then pass it to check_reading. Separate stated points, possible meanings and open questions. Semantic interpretation is yours; this tool calls no additional model. It does not read the words itself and returns no order. Limit: ${INTENT_LIMITS.words} characters; fewer than 3 characters is refused. ${BOUNDARY}`,
-    inputSchema: { type: "object", properties: { words: { type: "string", minLength: 3, maxLength: INTENT_LIMITS.words, description: "The person's words exactly as written, unchanged: no correction of typos, no summary, no translation." } }, required: ["words"], additionalProperties: false },
+    description: lines(
+      "Step 1 of 2 for reading a person's request: returns the reading instructions and the JSON shape to fill in. You write the reading yourself; this tool does not interpret the words.",
+      "Use when: the words are short, unordered, emotional, in dialect, full of typos or open to more than one reading, before you start working. Skip it for a plain factual question, and use plan_software instead when the request is to build software. Next call: check_reading.",
+      "Returns: instructions (stated points, possible meanings and open questions are kept apart) and next.",
+      `Fails: fewer than 3 or more than ${INTENT_LIMITS.words} characters.`,
+      `Limits: it returns no order. ${BOUNDARY}`),
+    inputSchema: { type: "object", properties: { words: wordsSchema(INTENT_LIMITS.words, 3) }, required: ["words"], additionalProperties: false },
     annotations: readOnly("Read a person's words"),
   },
   {
     name: "check_reading",
-    description: `Step 2 of 2 after understand. Checks your reading against the person's own words: a point counts as stated only when its quote appears literally in the words (others are moved to "possible meaning"), and numbers the person never wrote are reported. Returns status "question" with exactly one question to put to the person when the reading has one and neither answer nor skip was given; otherwise status "order" with the working order to follow, the reading as plain text to show the person, and warnings. Never a second question round. Set confirmed only when the person has seen the reading and agreed; TRONM cannot check that. Literal quote checks do not validate semantic intent; show the proposed reading to the person. Fails when the reading does not match the shape from understand. ${BOUNDARY}`,
+    description: lines(
+      "Step 2 of 2 after understand: checks your reading against the person's own words and returns the working order.",
+      "Use when: you wrote the reading that understand asked for. Use check_plan instead for a software draft.",
+      "Returns: status \"question\" with exactly one question to put to the person, when the reading has one and neither answer nor skip was given; otherwise status \"order\" with the working order to follow, the reading as plain text to show the person, and warnings.",
+      "Behaviour: a point counts as stated only when its quote stands literally in the words; others are moved to \"possible meaning\". Numbers the person never wrote are reported. There is never a second question round.",
+      "Fails: a reading that does not match the shape from understand.",
+      `Limits: a literal quote check does not validate meaning; show the reading to the person. ${BOUNDARY}`),
     inputSchema: {
       type: "object",
       properties: {
         words: { type: "string", minLength: 3, maxLength: INTENT_LIMITS.words, description: "The same unchanged words that were given to understand." },
         reading: { type: "object", description: "Your reading as the JSON object described by understand (language, goal, said, possible, open, expertise, question)." },
-        answer: { type: "string", maxLength: INTENT_LIMITS.answer, description: "The person's own answer to the single question, word for word. Omit when no question was asked." },
+        answer: { type: "string", maxLength: INTENT_LIMITS.answer, description: `The person's own answer to the single question, word for word, at most ${INTENT_LIMITS.answer} characters. Omit when no question was asked.` },
         skip: { type: "boolean", description: "True when the person chose not to answer the question; it then stays listed as open." },
-        confirmed: { type: "boolean", description: "True only when the person has looked through the reading and confirmed it." },
+        confirmed: { type: "boolean", description: "True only when the person has looked through the reading and agreed. It is your report; TRONM cannot check it." },
       },
       required: ["words", "reading"], additionalProperties: false,
     },
@@ -134,13 +238,18 @@ export const MCP_TOOLS = [
   },
   {
     name: "plan_software",
-    description: `Step 1 of 2 when a person wants software built or changed. Call it before you write code or a plan. It returns drafting instructions and the JSON shape (summary, questions, proposals, modules, steps, tests, risks): you write the draft yourself from the person's statements only, then pass it to check_plan. It reads no repository and returns no plan. Limits: description ${ARCHITECT_LIMITS.facts}, existing state ${ARCHITECT_LIMITS.existing}, limits ${ARCHITECT_LIMITS.limits} characters; a description under 10 characters is refused. ${BOUNDARY}`,
+    description: lines(
+      "Step 1 of 2 for a software request: returns drafting instructions and the JSON shape (summary, questions, proposals, modules, steps, tests, risks). You write the draft yourself, from the person's statements only.",
+      "Use when: a person wants software built or changed, before you write code or a plan. Use understand instead when the request itself is unclear, and draft_guide for file-checked steps inside an existing project. Next call: check_plan.",
+      "Returns: instructions and next.",
+      "Fails: a description under 10 characters or a field over its length limit.",
+      `Limits: it reads no repository and returns no plan. ${BOUNDARY}`),
     inputSchema: {
       type: "object",
       properties: {
-        facts: { type: "string", minLength: 10, maxLength: ARCHITECT_LIMITS.facts, description: "What the person wants built, in their own statements." },
-        existing: { type: "string", maxLength: ARCHITECT_LIMITS.existing, description: "What already exists, as the person stated it. Omit when not stated." },
-        limits: { type: "string", maxLength: ARCHITECT_LIMITS.limits, description: "Limits the person named (budget, time, things that must not change). Omit when not stated." },
+        facts: { type: "string", minLength: 10, maxLength: ARCHITECT_LIMITS.facts, description: `What the person wants built, in their own statements. 10 to ${ARCHITECT_LIMITS.facts} characters.` },
+        existing: { type: "string", maxLength: ARCHITECT_LIMITS.existing, description: `What already exists, as the person stated it, at most ${ARCHITECT_LIMITS.existing} characters. Omit when not stated.` },
+        limits: { type: "string", maxLength: ARCHITECT_LIMITS.limits, description: `Limits the person named (budget, time, things that must not change), at most ${ARCHITECT_LIMITS.limits} characters. Omit when not stated.` },
         online: { type: "boolean", description: "True only when the person said the result will be reachable on the internet. Never infer it." },
       },
       required: ["facts"], additionalProperties: false,
@@ -149,15 +258,20 @@ export const MCP_TOOLS = [
   },
   {
     name: "check_plan",
-    description: `Step 2 of 2 after plan_software. Checks the shape of your draft. Returns mode "clarify" with the questions to put to the person when the draft has any (no order is produced then), otherwise mode "order" with the build order to follow and a list of numbers in the draft that appear nowhere in the person's statements (a hint to read, not a verdict). Fails when parts, steps or tests are missing or the shape is wrong. Nothing in the draft was run or verified. ${BOUNDARY}`,
+    description: lines(
+      "Step 2 of 2 after plan_software: checks the shape of your draft and returns the build order.",
+      "Use when: you wrote the draft that plan_software asked for; pass the same statements again. Use check_reading instead for a reading of intent and prepare_guide for a step plan with file conditions.",
+      "Returns: mode \"clarify\" with the questions to put to the person (no order is produced then); otherwise mode \"order\" with the build order to follow and the numbers in the draft that appear nowhere in the person's statements (a hint to read, not a verdict).",
+      "Fails: missing parts, steps or tests, or a wrong shape.",
+      `Limits: nothing in the draft was run or verified. ${BOUNDARY}`),
     inputSchema: {
       type: "object",
       properties: {
-        facts: { type: "string", minLength: 10, maxLength: ARCHITECT_LIMITS.facts, description: "The same statements that were given to plan_software." },
-        existing: { type: "string", maxLength: ARCHITECT_LIMITS.existing, description: "The same existing state, or omit." },
-        limits: { type: "string", maxLength: ARCHITECT_LIMITS.limits, description: "The same limits, or omit." },
+        facts: { type: "string", minLength: 10, maxLength: ARCHITECT_LIMITS.facts, description: "The same statements that were given to plan_software, unchanged." },
+        existing: { type: "string", maxLength: ARCHITECT_LIMITS.existing, description: "The same existing state as in plan_software. Omit when it was omitted there." },
+        limits: { type: "string", maxLength: ARCHITECT_LIMITS.limits, description: "The same limits as in plan_software. Omit when they were omitted there." },
         online: { type: "boolean", description: "The same declaration as in plan_software." },
-        draft: { type: "object", description: "Your draft as the JSON object described by plan_software." },
+        draft: { type: "object", description: "Your draft as the JSON object described by plan_software (summary, questions, proposals, modules, steps, tests, risks)." },
         lang: langSchema,
       },
       required: ["facts", "draft"], additionalProperties: false,
@@ -166,19 +280,38 @@ export const MCP_TOOLS = [
   },
   {
     name: "working_agreement",
-    description: `Returns the standing working agreement for this conversation. Call it once at the start of a longer piece of work and again when you are unsure what was settled. When the server was started with a project directory that holds ${MEMORY_FILE}, the text contains the owner's project statement, settled points, rejected ideas, open points and the next step, plus the answering rules; otherwise it returns the answering rules alone and says so. It reads that one file only and never writes. ${BOUNDARY}`,
+    description: lines(
+      "Returns the standing working agreement for this conversation.",
+      "Use when: a longer piece of work starts, and again when you are unsure what was settled. Use read_closing instead for the closing saved at the end of the last session.",
+      `Returns: source and agreement. With a project directory that holds ${MEMORY_FILE}: the owner's project statement, settled points, rejected ideas, open points and next step, plus the answering rules. Otherwise the answering rules alone, with a note that says so.`,
+      `Limits: it reads that one file only and never writes; the entries are the owner's statements, which no tool verified. ${BOUNDARY}`),
     inputSchema: { type: "object", properties: { lang: langSchema }, additionalProperties: false },
     annotations: readOnly("Working agreement"),
   },
   {
     name: "check_reply",
-    description: `Word-checks a reply you are about to give, BEFORE you send it, in long or important work. Finds wording only: a question about something already settled, a rejected idea proposed again (both need ${MEMORY_FILE}), filler and flattery, absolute claims, a stated effect (prevents, solves, stops, can no longer) without a measurement, limit, goal or condition named in the same sentence, more than one question, and a completion claim without a checked/unchecked separation. Pass the person's own latest task words as words: when they carry a limiting word (only, itself, nur, selbst …), a name written with an inner capital that your reply uses outside quotes and code spans, and that stands neither in those words nor in ${MEMORY_FILE}, is reported as scope; the result field scope says not-given, no-limit or checked. This is a name match, not topic understanding. Returns the findings with the quoted sentence and a correction text; rewrite the reply accordingly. No finding does not mean the reply is right. Limit: ${STEER_LIMITS.reply} characters. ${BOUNDARY}`,
-    inputSchema: { type: "object", properties: { reply: { type: "string", minLength: 2, maxLength: STEER_LIMITS.reply, description: "The full draft reply as you would send it." }, words: { type: "string", maxLength: STEER_LIMITS.words, description: "The person's own words for the current task, unchanged, including the message in which they limited it. Omit only when you do not have them." }, lang: langSchema }, required: ["reply"], additionalProperties: false },
+    description: lines(
+      "Word-checks a draft reply before you send it.",
+      "Use when: the work is long or important and no receipt is needed. Use witness_step instead when the person wants a receipt, assess_answer for bound requirements and assess_task for file conditions.",
+      `Finds: a question about something already settled and a rejected idea proposed again (both need ${MEMORY_FILE}), filler and flattery, absolute claims, a stated effect (prevents, solves, stops, can no longer) without a measurement, limit, goal or condition in the same sentence, more than one question, and a completion claim without a checked/unchecked separation.`,
+      `Scope: when words carry a limiting word (only, itself, nur, selbst …), a name with an inner capital that the reply uses outside quotes and code spans, and that stands neither in those words nor in ${MEMORY_FILE}, is reported. This is a name match, not topic understanding.`,
+      "Returns: findings (kind, meaning, quoted sentence), correction (the text to follow when you rewrite), scope (not-given, no-limit or checked) and note.",
+      `Limits: wording only; no finding does not mean the reply is right. ${BOUNDARY}`),
+    inputSchema: { type: "object", properties: {
+      reply: replySchema(STEER_LIMITS.reply, 2, "The full draft reply as you would send it."),
+      words: { type: "string", maxLength: STEER_LIMITS.words, description: `The person's own words for the current task, unchanged, including the message in which they limited it, at most ${STEER_LIMITS.words} characters. Omit only when you do not have them; scope is then not-given.` },
+      lang: langSchema }, required: ["reply"], additionalProperties: false },
     annotations: readOnly("Check a draft reply"),
   },
   {
     name: "witness_step",
-    description: `Issues a step receipt for the reply you are about to send, so the person can see that TRONM took part in THIS step and can re-check it. Call it last, on the final wording, whenever the person asked for receipts or relies on TRONM being involved; use check_reply instead when you only want the word check, and assess_task for declared file conditions. It runs the word check (with words also the name match of check_reply; a receipt issued without words says so and is not green), hashes the exact text and, when the server has a project directory, ${MEMORY_FILE} and up to ${WITNESS_LIMITS.files} named source files (128 KiB/file; linked, secret-like or missing files are refused; files without a directory fail). Returns receipt (the text lines to append unchanged below your reply), code, session and step of this connection, the findings with quotes and a correction text. If there are findings, rewrite the reply and call again, or send it with the receipt that states them; changing the reply after the call makes the receipt wrong. With contractRef (from prepare_contract, same client and directory, needs claimsComplete) it also re-reads the files named in that work contract for this reply and the receipt carries the contract ids, hold or conditions passed and the number of hold reasons; contractBlockers lists them, and an unknown or expired reference fails. Never write or edit receipt lines yourself. ${WITNESS_BOUNDARY} Limit: ${WITNESS_LIMITS.reply} characters. No network, model call, script execution or file change.`,
+    description: lines(
+      "Issues a step receipt for the final wording of a reply, so the person can re-check that TRONM took part in this step.",
+      "Use when: the person asked for receipts; call it last. Use check_reply instead for the word check alone, and assess_task or assess_contract for file conditions.",
+      "Returns: receipt (the text lines to append unchanged below your reply), code, session and step of this connection, findings with quotes and correction; with contractRef also contractBlockers.",
+      `Behaviour: runs the word check (with words also the name match of check_reply; a receipt issued without words says so and is not green) and hashes the exact text, ${MEMORY_FILE} when the server has a project directory, and up to ${WITNESS_LIMITS.files} named source files. With contractRef it also re-reads that work contract's files and prints its result. On findings, rewrite the reply and call again, or send it with the receipt that states them; changing the reply afterwards makes the receipt wrong. Never write or edit receipt lines yourself.`,
+      "Fails: files without a directory fail, as do linked, secret-like or missing files and files over 128 KiB; an unknown or expired reference fails.",
+      `Limits: ${WITNESS_LIMITS.reply} characters. The receipt records wording and text/file matching; factual review is separate. ${NO_IO}`),
     inputSchema: { type: "object", properties: {
       reply: { type: "string", minLength: 2, maxLength: WITNESS_LIMITS.reply, description: "The full reply exactly as you will send it, without any receipt lines." },
       words: { type: "string", maxLength: STEER_LIMITS.words, description: "The person's own words for the current task, unchanged, including the message in which they limited it. Omit only when you do not have them; the receipt then states that the task limit was not checked." },
@@ -193,26 +326,50 @@ export const MCP_TOOLS = [
   },
   {
     name: "read_closing",
-    description: `At the START of a session, read the closing the person saved at the end of the last one (${HANDOVER_FILE} in the server's --dir, written by the person with "tronm handover --write"). Call it once before you work when the person says they are continuing earlier work; use working_agreement for the standing rules of ${MEMORY_FILE}, which this tool does not read. Returns status "none" when no closing is saved, otherwise status "intact" or "changed", date, lang, the recorded SHA-256 prefix and text. The text tells you to restate where things stand and wait for the person's confirmation: do that. "changed" means the text no longer matches the value recorded when it was written; treat every statement in it as unchecked and ask before acting on it. The automatic start without confirmation is the person's own terminal option (tronm resume --auto) and is not offered here. Requires the server's explicit --dir; a file TRONM did not write, a link or a file above ${HANDOVER_LIMITS.file} bytes fails. The text holds the person's own statements; no tool verified them, and the comparison notices a later text change only. This tool cannot save a closing: no tool here writes a file. ${BOUNDARY}`,
+    description: lines(
+      `Reads the closing the person saved at the end of the last session (${HANDOVER_FILE} in the server's project directory). Takes no arguments.`,
+      `Use when: a session starts and the person says they are continuing earlier work; call it once before you work. Use working_agreement instead for the standing rules of ${MEMORY_FILE}, which this tool does not read.`,
+      "Returns: status \"none\" when no closing is saved; otherwise status \"intact\" or \"changed\", date, lang, the recorded SHA-256 prefix, text, note and next.",
+      "Behaviour: restate where things stand and wait for the person's confirmation. \"changed\" means the text no longer matches the value recorded when it was written: treat every statement in it as unchecked and ask before acting on it.",
+      `Fails: ${NEEDS_DIR}, a file TRONM did not write, a link, or a file above ${HANDOVER_LIMITS.file} bytes.`,
+      `Limits: the text holds the person's own statements, which no tool verified; the comparison notices a later text change only. It cannot save a closing or start without the person's confirmation. ${BOUNDARY}`),
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: readOnly("Read the saved closing of the last session"),
   },
   {
     name: "suggest_context",
-    description: `Before prepare_task or prepare_contract, find out which files the person named: pass their unchanged words and get the project files written in them by project-relative path, in order of mention, with ${MEMORY_FILE} first when it exists. Returns files [{path, bytes, sha256}], contextFiles (ready for prepare_task), totalBytes, skipped [{name, reason, meaning}] and confirmed: false; never file contents. Show the list to the person and read only what they accept; TRONM cannot check that you did. Limits: ${CONTEXT_LIMITS.files} files, ${CONTEXT_LIMITS.total} bytes in total, ${CONTEXT_LIMITS.words} characters of words; what does not fit is listed under skipped. Hidden, secret-like, dependency and linked files and unsupported types are refused; a bare name that is not a path from the project top is not found, because no directory is listed. Requires the server's explicit --dir; empty or oversized words fail. Use understand when the words are unclear; this tool does not interpret them. ${CONTEXT_BOUNDARY} ${BOUNDARY}`,
-    inputSchema: { type: "object", properties: { words: { type: "string", minLength: 1, maxLength: CONTEXT_LIMITS.words, description: "The person's words exactly as written, unchanged." } }, required: ["words"], additionalProperties: false },
+    description: lines(
+      "Lists the project files the person named in their words, as a proposal for the context of a task.",
+      "Use when: before prepare_task or prepare_contract. Use understand instead when the words are unclear (this tool does not interpret them), and find_symbol when the person knows a name but not its file.",
+      `Returns: files [{path, bytes, sha256}] in order of mention with ${MEMORY_FILE} first when it exists, contextFiles (ready for prepare_task), totalBytes, skipped [{name, reason, meaning}], confirmed (always false) and next; never file contents.`,
+      "Behaviour: show the list to the person and read only what they accept; TRONM cannot check that you did.",
+      `Fails: ${NEEDS_DIR}, empty or oversized words.`,
+      `Limits: ${CONTEXT_LIMITS.files} files and ${CONTEXT_LIMITS.total} bytes in total; what does not fit is listed under skipped. Hidden, secret-like, dependency and linked files and unsupported types are refused. No directory is listed, so a bare name that is not a path from the project top is not found, and a named file may be irrelevant. ${BOUNDARY}`),
+    inputSchema: { type: "object", properties: { words: wordsSchema(CONTEXT_LIMITS.words, 1) }, required: ["words"], additionalProperties: false },
     annotations: readOnly("Propose context files named in the words"),
   },
   {
     name: "read_skeleton",
-    description: `Before you read a whole TypeScript or JavaScript file, see what it declares: pass one project-relative path that the person named or accepted and get its declaration lines (functions, classes with members, interfaces, types, enums, top-level variables and exports) without bodies, initialisers or comments. String literals are shown only inside type declarations; elsewhere their contents are replaced by "…". Returns file {path, bytes, sha256}, lines, entries [{line, text}], outlineBytes, omitted, complete, notes and next. complete is false and notes say why when the structure was not recognised to the end of the file or a limit cut the outline; treat such an outline as partial. Limits: one file per call, 128 KiB per file, ${SKELETON_LIMITS.entries} entries, ${SKELETON_LIMITS.entry} characters per entry, ${SKELETON_LIMITS.total} bytes per outline. Other file types, hidden, secret-like, dependency, linked, missing or oversized files fail. Requires the server's explicit --dir. Lists no directory and searches nothing: use suggest_context to learn which files the person named. No network, model call, script execution or file change. ${SKELETON_BOUNDARY}`,
+    description: lines(
+      "Returns the declaration lines of one TypeScript or JavaScript file, without bodies, initialisers or comments.",
+      "Use when: you want to see what a file declares before reading all of it, for a path the person named or accepted. Use suggest_context instead to learn which files the person named, and find_symbol to locate a name whose file is unknown.",
+      "Returns: file {path, bytes, sha256}, lines, entries [{line, text}], outlineBytes, omitted, complete, notes and next.",
+      "Behaviour: lists functions, classes with members, interfaces, types, enums, top-level variables and exports; string contents appear only inside type declarations. complete false with notes means a partial outline.",
+      `Fails: ${NEEDS_DIR}, other file types, and hidden, secret-like, dependency, linked, missing or oversized files.`,
+      `Limits: one file per call, 128 KiB per file, ${SKELETON_LIMITS.entries} entries of ${SKELETON_LIMITS.entry} characters, ${SKELETON_LIMITS.total} bytes per outline. A textual outline, not a parser: a declaration can be missing; read the file itself before changing it. No directory is listed. ${NO_IO}`),
     inputSchema: { type: "object", properties: { path: { type: "string", minLength: 1, maxLength: 240, description: "Project-relative path of one .ts, .tsx, .js, .jsx, .mjs or .cjs file, for example src/form.ts." } }, required: ["path"], additionalProperties: false },
     annotations: readOnly("Outline the declarations of one named file"),
   },
   {
     name: "find_symbol",
-    description: `When a person accepts discovery in the chosen project but knows a function, class, interface or type name rather than its file, search for that exact name (case-insensitive). Requires explicit --dir. Returns query, matches [{path, line, name, kind, bytes, sha256}], scannedFiles, scannedBytes, complete, notes and boundary, never declaration text or bodies. Use suggest_context for named paths and read_skeleton for one accepted file. Limits: ${SYMBOL_LIMITS.matches} matches, ${SYMBOL_LIMITS.files} files, ${SYMBOL_LIMITS.bytes} bytes total, ${SYMBOL_LIMITS.entries} directory entries, ${SYMBOL_LIMITS.directories} directories, depth ${SYMBOL_LIMITS.depth}; 128 KiB/file. Hidden, secret-like and dependency paths are excluded; linked, unreadable or changed entries cause a partial result. Missing --dir or invalid name fails; incomplete discovery sets complete false with notes, not an absence claim. One ASCII identifier, at most 80 characters; no expressions or paths. This read-only tool does not verify the person's permission. ${SYMBOL_BOUNDARY}`,
-    inputSchema: { type: "object", properties: { name: { type: "string", minLength: 1, maxLength: 80, pattern: "^[A-Za-z_$][A-Za-z0-9_$]*$" } }, required: ["name"], additionalProperties: false },
+    description: lines(
+      "Finds where a function, class, interface or type with an exact name is declared in the project.",
+      "Use when: the person accepted a search and knows the name but not the file. Use suggest_context instead for paths the person named, and read_skeleton for the outline of one accepted file.",
+      "Returns: query, matches [{path, line, name, kind, bytes, sha256}], scannedFiles, scannedBytes, complete, notes and boundary; never declaration text or bodies.",
+      "Behaviour: the name is matched exactly, ignoring case. complete false with notes means a partial scan, not that the name is absent.",
+      `Fails: ${NEEDS_DIR}, or an invalid name.`,
+      `Limits: ${SYMBOL_LIMITS.matches} matches, ${SYMBOL_LIMITS.files} files, ${SYMBOL_LIMITS.bytes} bytes in total, ${SYMBOL_LIMITS.entries} directory entries, ${SYMBOL_LIMITS.directories} directories, depth ${SYMBOL_LIMITS.depth}, 128 KiB per file. Hidden, secret-like and dependency paths are excluded; linked, unreadable or changed entries make the result partial. A textual scan, not a parser; it does not verify the person's permission. ${NO_IO}`),
+    inputSchema: { type: "object", properties: { name: { type: "string", minLength: 1, maxLength: 80, pattern: "^[A-Za-z_$][A-Za-z0-9_$]*$", description: "One identifier of 1 to 80 ASCII characters, for example parseInvoice. No expression, no path, no wildcard." } }, required: ["name"], additionalProperties: false },
     annotations: readOnly("Find a symbol in the chosen project"),
   },
 ] as const;

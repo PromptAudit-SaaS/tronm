@@ -1,0 +1,6 @@
+Beleg;Kunde;Netto;MWST;Brutto;Stück
+RE-3001;Atelier Birkenhof;1'000.00;81.00;1'081.00;4
+RE-3002;Werkstatt Sonnmatt;2'500.00;202.50;2'702.50;10
+RE-3003;Praxis Lindenweg;400.00;32.40;432.40;1
+RE-3004;Atelier Birkenhof;1'600.00;129.60;1'729.60;5
+Total;;5'500.00;445.50;5'945.50;20

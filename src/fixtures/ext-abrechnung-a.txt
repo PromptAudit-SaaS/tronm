@@ -1,0 +1,30 @@
+Quartalsbericht Q3 2026 – TARMED/SwissDRG-Abrechnungsauswertung
+
+Gesamtüberblick und Statusverteilung
+Der Rohdatenexport für Q3 2026 (2026-07-02 bis 2026-09-29) umfasst 25 Abrechnungsfälle mit einem Rohvolumen (inkl. Stornierungen) von 131'520.00 CHF fakturiert bzw. 123'720.00 CHF in der Spalte Erstattet_CHF (Gesamtdifferenz: 7'800.00 CHF; Quote über alle 25 Zeilen: 94.07 %). Der Durchschnitt über sämtliche 25 Zeilen liegt bei 5'260.80 CHF fakturiert bzw. 4'948.80 CHF erstattet.
+
+Nach Status verteilen sich die Einträge wie folgt:
+- Abgeschlossen: 17 Fälle (68.00 % der Zeilen), 84'380.00 CHF fakturiert / 78'560.00 CHF erstattet (Differenz: 5'820.00 CHF; Quote: 93.10 %; Ø 4'963.53 CHF fakturiert / 4'621.18 CHF erstattet).
+- Offen: 4 Fälle (16.00 % der Zeilen), 26'800.00 CHF fakturiert / 24'820.00 CHF erstattet (Differenz: 1'980.00 CHF; Quote: 92.61 %; Ø 6'700.00 CHF fakturiert / 6'205.00 CHF erstattet).
+- Storniert: 4 Fälle (16.00 % der Zeilen; 15.47 % des fakturierten Rohvolumens bzw. 16.44 % des gebuchten Erstattungs-Rohvolumens), 20'340.00 CHF fakturiert / 20'340.00 CHF gebucht (Differenz: 0.00 CHF; Ø 5'085.00 CHF). Davon entfielen 3 Stornierungen auf SwissDRG (19'800.00 CHF: A-2610 in der Kardiologie mit 8'400.00 CHF, A-2621 in der Orthopädie mit 6'200.00 CHF und A-2615 in der Inneren Medizin mit 5'200.00 CHF) und 1 auf TARMED (540.00 CHF: A-2604 in der Chirurgie).
+
+Bereinigte Auswertung (nicht stornierte Fälle: Abgeschlossen + Offen)
+Für die 21 nicht stornierten Fälle beläuft sich das fakturierte Gesamtvolumen auf 111'180.00 CHF und der anerkannte bzw. erstattete Gesamtbetrag auf 103'380.00 CHF (Kürzungsdifferenz: 7'800.00 CHF; Erstattungsquote: 92.98 %). Der Durchschnitt beträgt 5'294.29 CHF fakturiert bzw. 4'922.86 CHF erstattet. Bei 6 von 21 Fällen (28.57 %) wurde der volle Rechnungsbetrag erstattet; bei 15 Fällen (71.43 %) erfolgten Abzüge.
+
+Auswertung nach Tariftyp (nicht storniert)
+- SwissDRG: 10 Fälle, 106'000.00 CHF fakturiert (95.34 %) / 98'620.00 CHF erstattet (95.40 %), Differenz: 7'380.00 CHF (Quote: 93.04 %), Ø 10'600.00 CHF fakturiert / 9'862.00 CHF erstattet.
+- TARMED: 11 Fälle, 5'180.00 CHF fakturiert (4.66 %) / 4'760.00 CHF erstattet (4.60 %), Differenz: 420.00 CHF (Quote: 91.89 %), Ø 470.91 CHF fakturiert / 432.73 CHF erstattet.
+
+Monatsverlauf (nicht storniert)
+- Juli 2026: 7 Fälle, 41'020.00 CHF fakturiert / 39'010.00 CHF erstattet (Differenz: 2'010.00 CHF; Quote: 95.10 %; Ø 5'860.00 CHF fakturiert / 5'572.86 CHF erstattet).
+- August 2026: 6 Fälle, 32'180.00 CHF fakturiert / 29'500.00 CHF erstattet (Differenz: 2'680.00 CHF; Quote: 91.67 %; Ø 5'363.33 CHF fakturiert / 4'916.67 CHF erstattet).
+- September 2026: 8 Fälle, 37'980.00 CHF fakturiert / 34'870.00 CHF erstattet (Differenz: 3'110.00 CHF; Quote: 91.81 %; Ø 4'747.50 CHF fakturiert / 4'358.75 CHF erstattet).
+
+Auswertung nach Abteilung (nicht storniert)
+- Orthopädie: 6 Fälle, 44'530.00 CHF fakturiert (40.05 %) / 40'380.00 CHF erstattet (39.06 %), Differenz: 4'150.00 CHF (Quote: 90.68 %), Ø 7'421.67 CHF fakturiert / 6'730.00 CHF erstattet.
+- Kardiologie: 5 Fälle, 26'070.00 CHF fakturiert (23.45 %) / 25'250.00 CHF erstattet (24.42 %), Differenz: 820.00 CHF (Quote: 96.85 %), Ø 5'214.00 CHF fakturiert / 5'050.00 CHF erstattet.
+- Innere Medizin: 5 Fälle, 23'900.00 CHF fakturiert (21.50 %) / 21'480.00 CHF erstattet (20.78 %), Differenz: 2'420.00 CHF (Quote: 89.87 %), Ø 4'780.00 CHF fakturiert / 4'296.00 CHF erstattet.
+- Chirurgie: 5 Fälle, 16'680.00 CHF fakturiert (15.00 %) / 16'270.00 CHF erstattet (15.74 %), Differenz: 410.00 CHF (Quote: 97.54 %), Ø 3'336.00 CHF fakturiert / 3'254.00 CHF erstattet.
+
+Extremwerte (sowohl bereinigt als auch im Gesamtexport)
+Den höchsten Einzelbetrag sowie die absolut grösste Kürzung verzeichnete Fall A-2613 (Orthopädie, 2026-08-18, SwissDRG, Hüftprothese, Status Abgeschlossen) mit 15'600.00 CHF fakturiert und 14'040.00 CHF erstattet (Differenz: 1'560.00 CHF bzw. 10.00 %). Den tiefsten Einzelbetrag markierte Fall A-2624 (Chirurgie, 2026-09-25, TARMED, Fadenentfernung, Status Abgeschlossen) mit 210.00 CHF fakturiert und erstattet.

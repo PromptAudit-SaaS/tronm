@@ -1,0 +1,32 @@
+Quartalsbericht Q3 2026 – Umsatzentwicklung nach Filiale und Produkt
+
+Gesamtüberblick und Statusverteilung
+Der Datenexport für Q3 2026 (2026-07-03 bis 2026-09-29) umfasst 25 Einträge mit einem Brutto-Rohvolumen (inkl. Stornierungen) von 62'806.10 CHF bzw. 58'100.00 CHF netto (MWST von 8.1 %: 4'706.10 CHF). Der Durchschnitt über alle 25 Zeilen beträgt 2'324.00 CHF netto bzw. 2'512.24 CHF brutto.
+
+Nach Status verteilen sich die Datensätze wie folgt:
+- Abgeschlossen: 18 Einträge (72.00 % der Zeilen), 45'100.00 CHF netto / 48'753.10 CHF brutto (Ø 2'505.56 CHF netto / 2'708.51 CHF brutto).
+- Offen: 3 Einträge (12.00 % der Zeilen), 5'950.00 CHF netto / 6'431.95 CHF brutto (Ø 1'983.33 CHF netto / 2'143.98 CHF brutto).
+- Storniert: 4 Einträge (16.00 % der Zeilen, 12.13 % des Gesamtvolumens netto und brutto), 7'050.00 CHF netto / 7'621.05 CHF brutto (MWST: 571.05 CHF; Ø 1'762.50 CHF netto / 1'905.26 CHF brutto). Davon entfielen 2 Stornierungen auf Bern (3'000.00 CHF netto / 3'243.00 CHF brutto), 1 auf Zürich (3'200.00 CHF netto / 3'459.20 CHF brutto), 1 auf Luzern (850.00 CHF netto / 918.85 CHF brutto) und 0 auf Basel.
+
+Bereinigter Umsatz (nicht stornierte Aufträge: Abgeschlossen + Offen)
+Für die 21 nicht stornierten Aufträge ergibt sich ein Netto-Umsatz von 51'050.00 CHF und ein Brutto-Umsatz von 55'185.05 CHF (MWST von 8.1 %: 4'135.05 CHF). Der durchschnittliche Auftragswert liegt bei 2'430.95 CHF netto bzw. 2'627.86 CHF brutto.
+
+Monatsverlauf (nicht storniert)
+- Juli 2026: 7 Aufträge, 17'450.00 CHF netto / 18'863.45 CHF brutto (Ø 2'492.86 CHF netto).
+- August 2026: 6 Aufträge, 15'150.00 CHF netto / 16'377.15 CHF brutto (Ø 2'525.00 CHF netto).
+- September 2026: 8 Aufträge, 18'450.00 CHF netto / 19'944.45 CHF brutto (Ø 2'306.25 CHF netto).
+
+Umsatz nach Filiale (nicht storniert)
+- Zürich: 6 Aufträge, 18'250.00 CHF netto / 19'728.25 CHF brutto (Ø 3'041.67 CHF netto / 3'288.04 CHF brutto), Anteil 35.75 %.
+- Basel: 6 Aufträge, 12'200.00 CHF netto / 13'188.20 CHF brutto (Ø 2'033.33 CHF netto / 2'198.03 CHF brutto), Anteil 23.90 %.
+- Luzern: 5 Aufträge, 11'150.00 CHF netto / 12'053.15 CHF brutto (Ø 2'230.00 CHF netto / 2'410.63 CHF brutto), Anteil 21.84 %.
+- Bern: 4 Aufträge, 9'450.00 CHF netto / 10'215.45 CHF brutto (Ø 2'362.50 CHF netto / 2'553.86 CHF brutto), Anteil 18.51 %.
+
+Umsatz nach Produkt (nicht storniert)
+- Workstation X5: 6 Aufträge, 24'000.00 CHF netto / 25'944.00 CHF brutto (Ø 4'000.00 CHF netto / 4'324.00 CHF brutto), Anteil 47.01 %.
+- Cloud-Lizenz Pro: 5 Aufträge, 11'750.00 CHF netto / 12'701.75 CHF brutto (Ø 2'350.00 CHF netto / 2'540.35 CHF brutto), Anteil 23.02 %.
+- Support-Paket Plus: 5 Aufträge, 7'800.00 CHF netto / 8'431.80 CHF brutto (Ø 1'560.00 CHF netto / 1'686.36 CHF brutto), Anteil 15.28 %.
+- Netzwerk-Router R3: 5 Aufträge, 7'500.00 CHF netto / 8'107.50 CHF brutto (Ø 1'500.00 CHF netto / 1'621.50 CHF brutto), Anteil 14.69 %.
+
+Extremwerte
+Der grösste nicht stornierte Einzelauftrag war eine Workstation X5 in Zürich am 2026-07-18 über 5'400.00 CHF netto (5'837.40 CHF brutto, Status Abgeschlossen). Der kleinste nicht stornierte Auftrag betraf einen Netzwerk-Router R3 in Bern am 2026-08-21 über 1'150.00 CHF netto (1'243.15 CHF brutto, Status Abgeschlossen). Über sämtliche 25 Einträge hinweg markierte die stornierte Bestellung eines Netzwerk-Routers R3 in Luzern am 2026-07-15 mit 850.00 CHF netto (918.85 CHF brutto) den tiefsten Wert.

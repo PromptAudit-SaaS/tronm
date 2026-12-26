@@ -1,0 +1,32 @@
+Quartalsbericht Q3 2026 – Intravenöse Antibiotika-Dosierungen nach Station und Wirkstoff
+
+Gesamtüberblick und Statusverteilung
+Der Rohdatenexport für Q3 2026 (2026-07-02 bis 2026-09-29) umfasst 25 Einträge mit einem Rohvolumen (inkl. Stornierungen) von 56'000 mg verordneter Dosis bzw. 52'850 mg in der Spalte Verabreicht_mg (Gesamtdifferenz: 3'150 mg). Der Durchschnitt über sämtliche 25 Zeilen beträgt 2'240.00 mg verordnet bzw. 2'114.00 mg verabreicht.
+
+Nach Status verteilen sich die Einträge wie folgt:
+- Abgeschlossen: 18 Einträge (72.00 % der Zeilen), 43'750 mg verordnet / 40'750 mg verabreicht (Differenz: 3'000 mg; Ø 2'430.56 mg verordnet / 2'263.89 mg verabreicht).
+- Offen: 3 Einträge (12.00 % der Zeilen), 3'250 mg verordnet / 3'100 mg verabreicht (Differenz: 150 mg; Ø 1'083.33 mg verordnet / 1'033.33 mg verabreicht).
+- Storniert: 4 Einträge (16.00 % der Zeilen; 16.07 % des verordneten Rohvolumens bzw. 17.03 % des gebuchten Verabreicht-Volumens), 9'000 mg verordnet / 9'000 mg gebucht (Differenz: 0 mg; Ø 2'250.00 mg). Davon entfielen 2 Stornierungen auf die Chirurgie (2'500 mg: F-2615 mit 1'500 mg Cefuroxim und F-2623 mit 1'000 mg Vancomycin), 1 auf die Kardiologie (4'500 mg: F-2610, Piperacillin/Tazobactam), 1 auf die Neurologie (2'000 mg: F-2604, Meropenem) und 0 auf die Onkologie.
+
+Bereinigte Auswertung (nicht stornierte Gaben: Abgeschlossen + Offen)
+Für die 21 nicht stornierten Einträge liegt die gesamte verordnete Dosis bei 47'000 mg und die tatsächlich verabreichte Dosis bei 43'850 mg (Differenz: 3'150 mg; Verabreichungsquote: 93.30 %). Der Mittelwert beträgt 2'238.10 mg verordnet bzw. 2'088.10 mg verabreicht (Ø Differenz: 150.00 mg). In 12 von 21 Fällen (57.14 %) entsprach die verabreichte Dosis exakt der Verordnung; in 9 Fällen (42.86 %) erfolgte eine reduzierte bzw. teilweise Gabe.
+
+Monatsverlauf (nicht storniert)
+- Juli 2026: 7 Einträge, 16'750 mg verordnet / 15'800 mg verabreicht (Differenz: 950 mg; Ø 2'392.86 mg verordnet / 2'257.14 mg verabreicht).
+- August 2026: 6 Einträge, 11'250 mg verordnet / 9'800 mg verabreicht (Differenz: 1'450 mg; Ø 1'875.00 mg verordnet / 1'633.33 mg verabreicht).
+- September 2026: 8 Einträge, 19'000 mg verordnet / 18'250 mg verabreicht (Differenz: 750 mg; Ø 2'375.00 mg verordnet / 2'281.25 mg verabreicht).
+
+Auswertung nach Station (nicht storniert)
+- Onkologie: 6 Einträge, 14'750 mg verordnet (31.38 %) / 13'700 mg verabreicht (31.24 %), Differenz: 1'050 mg, Ø 2'458.33 mg verordnet / 2'283.33 mg verabreicht.
+- Chirurgie: 5 Einträge, 13'000 mg verordnet (27.66 %) / 13'000 mg verabreicht (29.65 %), Differenz: 0 mg, Ø 2'600.00 mg verordnet / 2'600.00 mg verabreicht.
+- Neurologie: 5 Einträge, 10'250 mg verordnet (21.81 %) / 8'600 mg verabreicht (19.61 %), Differenz: 1'650 mg, Ø 2'050.00 mg verordnet / 1'720.00 mg verabreicht.
+- Kardiologie: 5 Einträge, 9'000 mg verordnet (19.15 %) / 8'550 mg verabreicht (19.50 %), Differenz: 450 mg, Ø 1'800.00 mg verordnet / 1'710.00 mg verabreicht.
+
+Auswertung nach Wirkstoff (nicht storniert; rundungsbedingte Anteilssumme 100.01 %)
+- Piperacillin/Tazobactam: 6 Einträge, 27'000 mg verordnet (57.45 %) / 25'200 mg verabreicht (57.47 %), Differenz: 1'800 mg, Ø 4'500.00 mg verordnet / 4'200.00 mg verabreicht.
+- Cefuroxim: 6 Einträge, 7'500 mg verordnet (15.96 %) / 7'050 mg verabreicht (16.08 %), Differenz: 450 mg, Ø 1'250.00 mg verordnet / 1'175.00 mg verabreicht.
+- Vancomycin: 5 Einträge, 7'500 mg verordnet (15.96 %) / 6'800 mg verabreicht (15.51 %), Differenz: 700 mg, Ø 1'500.00 mg verordnet / 1'360.00 mg verabreicht.
+- Meropenem: 4 Einträge, 5'000 mg verordnet (10.64 %) / 4'800 mg verabreicht (10.95 %), Differenz: 200 mg, Ø 1'250.00 mg verordnet / 1'200.00 mg verabreicht.
+
+Extremwerte (nicht storniert)
+Die höchste verordnete Einzeldosis betrug 4'500 mg (Piperacillin/Tazobactam in 6 Einträgen: F-2602, F-2607, F-2616, F-2617, F-2618, F-2625); vollständig mit 4'500 mg verabreicht wurde sie in 3 Fällen (F-2607, F-2617, F-2625). Die tiefste Dosis (verordnet und verabreicht identisch) lag bei 750 mg Cefuroxim in 2 Fällen (F-2609 am 2026-08-03 auf der Onkologie und F-2622 am 2026-09-18 auf der Kardiologie). Die grösste einzelne Dosisabweichung trat bei F-2616 (Neurologie, 2026-08-27, Piperacillin/Tazobactam) mit 4'500 mg verordnet gegenüber 3'600 mg verabreicht auf (Differenz: 900 mg bzw. 20.00 % Reduktion).

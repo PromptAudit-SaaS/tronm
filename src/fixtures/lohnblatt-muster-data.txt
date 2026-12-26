@@ -1,0 +1,14 @@
+Lohnabrechnung;März 2031
+Betrieb;Musterbetrieb Nordlicht
+Personalnummer;4711
+
+Lohnart;Bezeichnung;Satz;Basis;Betrag
+E002;Monatslohn;90.00;7'000.00;6'300.00
+900;Bruttolohn;;;6'300.00
+A001;AHV Abzug;5.30;6'300.00;333.90
+A002;ALV Abzug;1.10;6'300.00;69.30
+A004;NBU Unfall;1.213;6'300.00;76.40
+A005;BVG Pensionskasse;;;245.00
+A006;Krankentaggeld;0.85;6'300.00;53.55
+950;Total Abzüge;;;778.15
+990;Nettolohn;;;5'521.85

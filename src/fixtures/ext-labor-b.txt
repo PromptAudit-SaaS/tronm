@@ -1,0 +1,9 @@
+Quartalsbericht Q3 2026 – Laborstatistik (Qualitätsmanagement Summary)
+
+Für das dritte Quartal 2026 (Juli bis September 2026) wurden insgesamt 25 Proben über vier Klinikstationen erfasst. Davon sind 21 Proben aktiv (18 validiert, 3 offen), während 4 Proben storniert wurden. Das entspricht einer Stornoquote von 16.00 % nach Anzahl bzw. 12.84 % gemessen an der gesamten Roh-Kontrollsumme (Stornosumme: 69.40 mg/L bzw. 69'400 µg/L).
+
+Bereinigt um die stornierten Einträge beläuft sich die technische Kontrollsumme auf 486.00 mg/L (entsprechend der Kontrollspalte in Mikrogramm pro Liter: 471'000 µg/L). Der rechnerische Mittelwert der 21 aktiven Proben liegt bei 22.43 mg/L. Gleichzeitig wurde eine durchschnittliche Probendurchlaufzeit (Turnaround-Zeit) von 42.6 Minuten erreicht, was die Effizienz der Laborprozesse im dritten Quartal bestätigt.
+
+Nach Stationen (nicht storniert) entfällt die höchste Kontrollsumme auf die Intensivstation mit 171.60 mg/L (6 Proben, Anteil 36.43 %), gefolgt von der Notaufnahme mit 123.70 mg/L (5 Proben, 26.26 %), der Pneumologie mit 108.40 mg/L (5 Proben, 23.01 %) und der Inneren Medizin mit 67.30 mg/L (5 Proben, 14.29 %).
+
+Auf Parameterebene verzeichnet CRP eine Summe von 311.00 mg/L (6 Proben, Ø 51.83 mg/L), der Vancomycin-Talspiegel 86.50 mg/L (5 Proben, Ø 17.30 mg/L), der Theophyllin-Spiegel 61.00 mg/L (5 Proben, Ø 12.20 mg/L) und der Gentamicin-Spiegel 12.50 mg/L (5 Proben, Ø 2.50 mg/L).

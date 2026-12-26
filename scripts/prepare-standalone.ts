@@ -22,7 +22,7 @@ if (inside(monorepo, await realpath(out))) throw new Error("The target must lie 
 if ((await readdir(out)).length) throw new Error("The target directory is not empty.");
 
 // Everything the public repository holds. AGENTS.md stays behind: it is this monorepo's working file.
-const COPY = ["src", "assets", "scripts", "templates", "README.md", "LICENSE", "CONTRIBUTING.md", "RELEASE.md", "package.json", "tsconfig.json", "glama.json", "server.json"];
+const COPY = ["src", "assets", "scripts", "templates", "README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "RELEASE.md", "package.json", "tsconfig.json", "glama.json", "server.json"];
 for (const name of COPY) await cp(join(pkg, name), join(out, name), { recursive: true, errorOnExist: true, force: false });
 
 // The CI template and the feedback forms go where GitHub looks for them.

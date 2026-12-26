@@ -1,0 +1,13 @@
+region;einwohner;tests;positive_faelle;kosten_chf
+Nord;1200;100;10;500
+Sued;800;80;8;0
+Ost;500;50;5;250
+West;300;30;3;150
+Mitte;200;20;2;100
+Berg;100;10;1;50
+See;90;9;0;45
+Wald;80;8;1;40
+Tal;70;7;0;35
+Dorf;60;6;1;30
+Insel;50;5;0;25
+Hof;40;4;1;20

@@ -1,0 +1,49 @@
+# ODCS example
+apiVersion: v3.0.2
+kind: DataContract
+id: 53581432-6c55-4ba2-a65f-72344a91553a
+name: kundendienst_tickets
+version: 1.0.0
+status: active
+description:
+  purpose: >
+    Tickets des Kundendienstes,
+    ein Eintrag je Ticket.
+tags: [support, q3]
+schema:
+  - name: tickets
+    physicalType: table
+    properties:
+      - name: Ticket_ID
+        logicalType: string
+        primaryKey: true
+        businessName: Ticketnummer
+      - name: Datum
+        logicalType: date
+        required: true
+        description: "Tag der Eröffnung: nicht der Abschluss"   # comment
+      - name: Team
+        logicalType: string
+        required: true
+      - name: Kanal
+        logicalType: string
+      - name: Status
+        logicalType: string
+        required: true
+      - name: Dauer_min
+        businessName: Bearbeitungsdauer
+        logicalType: integer
+        logicalTypeOptions:
+          minimum: 0
+          maximum: 120
+      - name: Kontakte
+        logicalType: integer
+        description: Anzahl der Kontakte mit der Kundschaft; leer, wenn nicht erfasst.
+        quality:
+          - metric: nullValues
+            mustBe: 0
+      - name: Gutschrift_CHF
+        logicalType: number
+        description: |
+          Gewährte Gutschrift in CHF.
+          Null bedeutet: keine Gutschrift.

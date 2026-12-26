@@ -1,0 +1,22 @@
+Quartalsauswertung Q3 2026 – Online-Handel Kaffee- und Küchenzubehör
+
+Im Zeitraum vom 1. Juli bis 30. September 2026 wurden insgesamt 50 Geschäftsvorfälle erfasst, bestehend aus 40 Verkäufen (80.00 %) und 10 Rücksendungen (20.00 %). Die Tabelle enthält vereinzelte Datenlücken: Bei 3 Einträgen fehlt die Regionsangabe, bei 2 Einträgen ist kein Warenwert hinterlegt (ein Verkauf in Basel am 20. Juli sowie eine Rücksendung in Bern am 13. September), bei 1 Eintrag fehlt die Stückmenge (Basel, 23. August) und bei 9 Einträgen ist kein Versandkostenbetrag eingetragen. Sämtliche Summen und Durchschnitte beziehen sich jeweils auf die tatsächlich belegten Zeilen der betreffenden Spalte.
+
+Gesamtergebnis nach Saldierung (Verkäufe abzüglich Rücksendungen)
+Über die 48 Zeilen mit eingetragenem Warenwert resultiert ein saldierter Warenwert von 3'633.85 CHF, was einem Durchschnitt von 75.71 CHF je bewertetem Vorgang entspricht. Die 39 bewerteten Verkäufe summieren sich auf 5'971.45 CHF (Ø 153.11 CHF), während die 9 bewerteten Rücksendungen mit -2'337.60 CHF zu Buche schlagen (Ø -259.73 CHF). Gemessen am Warenwert der Verkäufe beträgt die Rücksendequote damit 39.15 %.
+
+Bei den Versandkosten ergeben die 41 belegten Zeilen einen Gesamtsaldo von 177.45 CHF (Ø 4.33 CHF), bestehend aus 240.05 CHF bei 31 Verkäufen (Ø 7.74 CHF) und -62.60 CHF rückerstatteten Versandkosten bei 10 Rücksendungen (Ø -6.26 CHF). Zusammen mit dem Warenwert beläuft sich das saldierte Gesamtvolumen auf 3'811.30 CHF. Über die 49 Zeilen mit Mengen-Angabe ergibt sich ein Netto-Stückabsatz von 56 Stück (Ø 1.14 Stück; 69 verkaufte Einheiten bei 39 belegten Zeilen abzüglich 13 zurückgesendeter Einheiten bei 10 Zeilen).
+
+Monatsverlauf (saldiert)
+Im Juli wurden 17 Vorgänge erfasst (16 mit Warenwert), die einen saldierten Warenwert von 730.15 CHF erzielten (Anteil 20.09 %, Ø 45.63 CHF). Die Versandkosten lagen im Juli bei 64.70 CHF (13 belegte Zeilen), der Stückabsatz bei 17 Einheiten.
+Im August fielen 16 Vorgänge an (alle mit Warenwert), mit einem Warenwert von 897.55 CHF (Anteil 24.70 %, Ø 56.10 CHF), Versandkosten von 79.45 CHF (14 belegte Zeilen) und 23 Stück (15 Zeilen mit Mengen-Angabe).
+Der September war mit 17 Vorgängen (16 mit Warenwert) der umsatzstärkste Monat: Der saldierte Warenwert erreichte 2'006.15 CHF (Anteil 55.21 %, Ø 125.38 CHF) bei Versandkosten von 33.30 CHF (14 belegte Zeilen) und 16 abgesetzten Einheiten.
+
+Verteilung nach Produktgruppe (saldiert)
+Kaffeemaschinen bildeten mit 1'568.45 CHF Warenwert (12 bewertete von 13 Zeilen, Anteil 43.16 %, Ø 130.70 CHF) die stärkste Kategorie; bei den Versandkosten entstand hier durch Rückerstattungen ein Saldo von -8.05 CHF (10 belegte Zeilen) bei netto 6 Stück. Kochgeschirr trug 916.70 CHF bei (12 bewertete von 13 Zeilen, Anteil 25.23 %, Ø 76.39 CHF, Versand 57.65 CHF, netto 12 Stück). Auf Trinkgefässe entfielen 728.45 CHF (12 Zeilen, Anteil 20.05 %, Ø 60.70 CHF, Versand 53.00 CHF, netto 23 Stück) und auf Filter & Pflege 420.25 CHF (12 Zeilen, Anteil 11.56 %, Ø 35.02 CHF, Versand 74.85 CHF, netto 15 Stück aus 11 belegten Mengenzeilen).
+
+Verteilung nach Region (saldiert)
+Die Region Zürich erzielte mit 1'759.20 CHF (12 Zeilen, Anteil 48.41 %, Ø 146.60 CHF, Versand 43.80 CHF, netto 13 Stück) das höchste Ergebnis, gefolgt von Bern mit 1'030.75 CHF (11 bewertete von 12 Zeilen, Anteil 28.37 %, Ø 93.70 CHF, Versand 33.30 CHF, netto 11 Stück). Auf die 3 Einträge ohne Regionsangabe entfielen 585.90 CHF (Anteil 16.12 %, Ø 195.30 CHF, Versand 19.75 CHF, netto 7 Stück) und auf Basel 357.25 CHF (11 bewertete von 12 Zeilen, Anteil 9.83 %, Ø 32.48 CHF, Versand 78.80 CHF, netto 15 Stück). Die Region Ostschweiz schloss aufgrund einer umfangreichen Rücksendung am 5. September mit einem negativen Warenwert von -99.25 CHF (11 Zeilen, Anteil -2.73 %, Ø -9.02 CHF, Versand 1.80 CHF, netto 10 Stück).
+
+Extremwerte
+Der höchste Einzelbetrag des Quartals war ein Kaffeemaschinen-Verkauf in Zürich am 8. September über 839.60 CHF. Die grösste Rücksendung betraf ebenfalls Kaffeemaschinen in der Ostschweiz am 5. September über -918.40 CHF.

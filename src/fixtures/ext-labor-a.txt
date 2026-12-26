@@ -1,0 +1,32 @@
+Quartalsbericht Q3 2026 – Labor- und Blutspiegel-Messwerte nach Station und Parameter
+
+Gesamtüberblick und Statusverteilung
+Der Rohdatenexport für Q3 2026 (2026-07-02 bis 2026-09-29) umfasst 25 Proben mit einer technischen Gesamt-Kontrollsumme (inkl. Stornierungen, über alle vier Parameter hinweg) von 540.40 mg/L bzw. 540'400 µg/L. Der rechnerische Mittelwert über alle 25 Zeilen beträgt 21.62 mg/L bzw. 21'616.00 µg/L.
+
+Nach Status verteilen sich die Proben wie folgt:
+- Validiert: 18 Proben (72.00 % der Zeilen), Kontrollsumme 399.90 mg/L / 399'900 µg/L (Ø 22.22 mg/L / 22'216.67 µg/L).
+- Offen: 3 Proben (12.00 % der Zeilen), Kontrollsumme 71.10 mg/L / 71'100 µg/L (Ø 23.70 mg/L / 23'700.00 µg/L).
+- Storniert: 4 Proben (16.00 % der Zeilen; 12.84 % der Roh-Kontrollsumme), Kontrollsumme 69.40 mg/L / 69'400 µg/L (Ø 17.35 mg/L / 17'350.00 µg/L). Davon entfielen 2 Stornierungen auf die Pneumologie (53.50 mg/L / 53'500 µg/L: L-2604 mit 12.00 mg/L Theophyllin-Spiegel und L-2623 mit 41.50 mg/L CRP), 1 auf die Innere Medizin (15.00 mg/L / 15'000 µg/L: L-2610, Vancomycin-Talspiegel), 1 auf die Notaufnahme (0.90 mg/L / 900 µg/L: L-2615, Gentamicin-Spiegel) und 0 auf die Intensivstation.
+
+Bereinigte Auswertung (nicht stornierte Proben: Validiert + Offen)
+Für die 21 nicht stornierten Proben ergibt sich eine Kontrollsumme von 471.00 mg/L bzw. 471'000 µg/L (Mittelwert: 22.43 mg/L bzw. 22'428.57 µg/L).
+
+Monatsverlauf (nicht storniert)
+- Juli 2026: 7 Proben, Kontrollsumme 198.10 mg/L / 198'100 µg/L (Ø 28.30 mg/L / 28'300.00 µg/L).
+- August 2026: 6 Proben, Kontrollsumme 144.50 mg/L / 144'500 µg/L (Ø 24.08 mg/L / 24'083.33 µg/L).
+- September 2026: 8 Proben, Kontrollsumme 128.40 mg/L / 128'400 µg/L (Ø 16.05 mg/L / 16'050.00 µg/L).
+
+Auswertung nach Station (nicht storniert; rundungsbedingte Anteilssumme 99.99 %)
+- Intensivstation: 6 Proben, Kontrollsumme 171.60 mg/L / 171'600 µg/L (Ø 28.60 mg/L / 28'600.00 µg/L), Anteil 36.43 %.
+- Notaufnahme: 5 Proben, Kontrollsumme 123.70 mg/L / 123'700 µg/L (Ø 24.74 mg/L / 24'740.00 µg/L), Anteil 26.26 %.
+- Pneumologie: 5 Proben, Kontrollsumme 108.40 mg/L / 108'400 µg/L (Ø 21.68 mg/L / 21'680.00 µg/L), Anteil 23.01 %.
+- Innere Medizin: 5 Proben, Kontrollsumme 67.30 mg/L / 67'300 µg/L (Ø 13.46 mg/L / 13'460.00 µg/L), Anteil 14.29 %.
+
+Auswertung nach Parameter (nicht storniert)
+- CRP: 6 Proben, Summe 311.00 mg/L / 311'000 µg/L (Ø 51.83 mg/L / 51'833.33 µg/L), Anteil 66.03 %, Spannweite 29.50 bis 84.50 mg/L.
+- Vancomycin-Talspiegel: 5 Proben, Summe 86.50 mg/L / 86'500 µg/L (Ø 17.30 mg/L / 17'300.00 µg/L), Anteil 18.37 %, Spannweite 12.50 bis 22.00 mg/L.
+- Theophyllin-Spiegel: 5 Proben, Summe 61.00 mg/L / 61'000 µg/L (Ø 12.20 mg/L / 12'200.00 µg/L), Anteil 12.95 %, Spannweite 9.50 bis 16.00 mg/L.
+- Gentamicin-Spiegel: 5 Proben, Summe 12.50 mg/L / 12'500 µg/L (Ø 2.50 mg/L / 2'500.00 µg/L), Anteil 2.65 %, Spannweite 0.60 bis 6.50 mg/L.
+
+Extremwerte (sowohl bereinigt als auch im Gesamtexport)
+Den höchsten Einzelwert verzeichnete Probe L-2605 (Intensivstation, 2026-07-17, CRP, Status Validiert) mit 84.50 mg/L bzw. 84'500 µg/L. Den tiefsten Einzelwert markierte Probe L-2621 (Intensivstation, 2026-09-15, Gentamicin-Spiegel, Status Offen) mit 0.60 mg/L bzw. 600 µg/L.

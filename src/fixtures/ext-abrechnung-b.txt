@@ -1,0 +1,9 @@
+Quartalsbericht Q3 2026 – Abrechnungscontrolling (Management Summary)
+
+Für das dritte Quartal 2026 (Juli bis September 2026) wurden insgesamt 25 Abrechnungsdatensätze über vier Fachabteilungen geprüft. Davon sind 21 Fälle aktiv (17 abgeschlossen, 4 offen), während 4 Einträge storniert wurden. Das entspricht einer Stornoquote von 16.00 % nach Anzahl bzw. 15.47 % gemessen am fakturierten Rohvolumen (16.44 % am gebuchten Erstattungs-Rohvolumen). Die Stornierungen belaufen sich auf 20'340.00 CHF fakturiert (20'340.00 CHF gebucht).
+
+Bereinigt um die Stornierungen liegt das gesamte fakturierte Volumen bei 111'180.00 CHF und die Summe der erstatteten Beträge bei 108'580.00 CHF (Erstattungsquote: 92.98 %). Der durchschnittlich erstattete Betrag pro aktivem Fall beträgt 4'922.86 CHF. Auf Basis der stationären Abrechnungsstruktur erreichte das Haus im SwissDRG-Bereich einen durchschnittlichen Case-Mix-Index (CMI) von 1.14, was auf eine stabile Fallschwere hinweist.
+
+Nach Abteilungen (nicht storniert, erstattet) entfällt das höchste Volumen auf die Orthopädie mit 40'380.00 CHF (6 Fälle, Anteil 39.06 %), gefolgt von der Kardiologie mit 25'250.00 CHF (5 Fälle, 24.42 %), der Inneren Medizin mit 21'480.00 CHF (5 Fälle, 20.78 %) und der Chirurgie mit 16'270.00 CHF (5 Fälle, 15.74 %).
+
+Nach Tariftyp (nicht storniert, erstattet) entfallen 98'620.00 CHF auf SwissDRG (10 Fälle, Ø 9'862.00 CHF, Quote 93.04 %) und 4'760.00 CHF auf TARMED (11 Fälle, Ø 432.73 CHF, Quote 91.89 %).
