@@ -40,7 +40,7 @@ People should not have to talk like machines. A child with typos, a craftsman in
 
 MIT · zero dependencies · Node 22+ · works with any AI · nothing is sent anywhere unless you say `--ask` or click on the local page with your own model configured.
 
-> **Source candidate: 0.17.0, MIT licensed. Not yet published.** This candidate adds three-outcome data checks, nested JSON totals, yearly ledgers, declared percentage and sum checks for monthly pay slips, header recognition and declared footer totals. It also includes the revised MCP tool descriptions and input-field descriptions. The previously published npm version is 0.16.1; unpinned `npx --package @promptaudit/tronm tronm --help` does not install this candidate until publication is verified. Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). Local preparation is not GitHub CI, npm publication or AI-client acceptance. A public repository is not a guarantee of correctness or compatibility.
+> **Current release: 0.17.0, MIT licensed, published on npm on 26 December 2026.** It adds three-outcome data checks, nested JSON totals, yearly ledgers, declared percentage and sum checks for monthly pay slips, header recognition and declared footer totals, and it includes the revised MCP tool descriptions and input-field descriptions. Read-back the same day: the npm registry returned 0.17.0 as `latest` with a SLSA provenance attestation, a fresh installation reported 0.17.0 and ran `tronm demo` with exit 0 (Linux only), and GitHub CI passed for the released commit on Ubuntu, Windows and macOS with Node 22 and 24. Not performed: submission of 0.17.0 to the MCP Registry (it still lists 0.16.0) and a session in an AI client with this version. The README inside the 0.17.0 npm package was written before publication and still calls it a source candidate; this file is the current one. Source repository: [PromptAudit-SaaS/tronm](https://github.com/PromptAudit-SaaS/tronm). A published package is not a guarantee of correctness or compatibility.
 
 0.13.0 adds automatic project-memory discovery to CLI receipts and receipt verification. Named files and contracts still need `--dir`; MCP access is unchanged. Version 0.13.0 was published on GitHub and npm on 19 December 2026. It was installed from npm in an empty directory and its CLI memory discovery, receipt verification and sixteen MCP tools were checked; Claude/Gemini sessions were not run.
 
@@ -665,7 +665,7 @@ Limits, stated plainly:
 - The snapshot code is an unkeyed hash. It shows a snapshot was edited by mistake or carelessly; someone who recomputes the code can forge one. In the one-shot CLI the snapshot is held by the caller.
 - File lists and conditions are the caller's declaration, not a verified reading of what the person meant.
 
-### Figures of a reply against your data (0.17.0 source candidate, not published)
+### Figures of a reply against your data (0.17.0)
 
 An AI report about a table reads well whether its figures are right or not. `tronm data` takes the table and the reply and looks up every figure the reply writes in digits: is it a cell, a column sum, mean, smallest or largest value, a row count, or a sum, difference or share of other figures of the same reply? It is arithmetic and text matching in plain code. No model is asked, nothing is sent and nothing is written.
 
@@ -791,7 +791,7 @@ Limits, stated plainly:
 - Tables in the reply: a row sees the header line of its table, not which column a cell stands in.
 - One file and one list per run. Joins across files or lists, formulas of a spreadsheet and database queries are not followed.
 
-#### Nested JSON and stated totals (format 9, 0.17.0 source candidate, not published)
+#### Nested JSON and stated totals (format 9, 0.17.0)
 
 Exports of business systems are rarely one flat list. Since format 9 the figure check reads one list of objects out of a JSON document:
 
@@ -811,7 +811,7 @@ Each declared total gets one of three results: the values of the column add up t
 
 Limits: one list per run, so a tree of sub-lists with a subtotal at every level needs one run per list. A total that adds up shows that the document is consistent with itself, not that its entries are right or complete. `--odcs`, `--request`, `--claims` and `--ask` still read flat data only and refuse `--path`. Nesting deeper than 12 levels is refused inside a row and named as not read outside it.
 
-#### Period tables: a yearly ledger with a total per row (format 10, 0.17.0 source candidate, not published)
+#### Period tables: a yearly ledger with a total per row (format 10, 0.17.0)
 
 Payroll and accounting systems print ledgers as a matrix: one row per item (a wage type, an account), one column per month and a column with the yearly total. Since format 10 such a table can be recomputed in both directions. As with totals, nothing is guessed from column names such as "Gesamt" or row names such as "Netto"; you declare the layout in the rules file:
 
@@ -837,7 +837,7 @@ Rows that add up are counted in the block; only sums, differences and open point
 
 Limits: lines printed above the table (client, period, page) are handled as described under "Lines above the table" below, and a ledger on paper has to be typed or exported into CSV by you, which TRONM cannot check. Correction lines without a total of their own stay "not checkable". A matrix that adds up is consistent with itself: it does not show that a wage type was computed by the right rate, that an amount is owed, or that a row is missing. Which rows form a sum is your declaration, not something TRONM knows about payroll.
 
-#### Statements with rate and base: a monthly pay slip (format 11, 0.17.0 source candidate, not published)
+#### Statements with rate and base: a monthly pay slip (format 11, 0.17.0)
 
 A pay slip states its own arithmetic: a rate in percent, a base and the amount that follows from them, then total deductions and net pay. Since format 11 that chain can be recomputed. Nothing is read from names such as "Satz" or "Netto"; you declare the columns and the sums in the rules file:
 
@@ -862,7 +862,7 @@ A pay slip states its own arithmetic: a rate in percent, a base and the amount t
 
 Limits: the rate is read as a percentage only; a factor such as 0.053 or hours times an hourly wage is not covered. Whether a rate is the legally or contractually right one, whether the base is the right base and whether a line is missing is not checked: a slip that adds up is consistent with itself. The rounding step is your statement; TRONM does not know how a payroll system rounds.
 
-#### Lines above the table (format 11, 0.17.0 source candidate, not published)
+#### Lines above the table (format 11, 0.17.0)
 
 Exports often print lines above the table: client, period, export date. Until format 10 the first of them was read as the header and the table came out wrong.
 
@@ -872,7 +872,7 @@ Exports often print lines above the table: client, period, export date. Until fo
 
 Limits: lines above the table are never compared, declared or not; a figure that stands only there counts as not found. A summary line below the table is handled by the next section. `--odcs`, `--request`, `--claims` and `--ask` still need a table that starts with its header line and refuse `--header`.
 
-#### A summary line under the table (format 12, 0.17.0 source candidate, not published)
+#### A summary line under the table (format 12, 0.17.0)
 
 Many exports end with a line such as «Total» that repeats the sum of each amount column. Read as a data line it is counted twice: a reply that states double the real total was found in the data.
 
@@ -884,7 +884,7 @@ Many exports end with a line such as «Total» that repeats the sum of each amou
 
 Limits: a summary line whose numbers do not equal the sum above it is not recognised without a declaration and stays a data line. Subtotals inside the table, several summary lines and summary lines in JSON documents are not covered (for JSON see `totals`). A summary line that adds up says the file agrees with itself, not that its lines are right.
 
-### A second way for figures: structured claims (0.17.0 source candidate, not published)
+### A second way for figures: structured claims (0.17.0)
 
 The figure check above reads free text with fixed rules. On reports it was built on that works; on tables and wording it has never seen it does not (see "What was measured"). The second way separates the two jobs:
 
@@ -905,7 +905,7 @@ The request carries your reply, the column names and the distinct values of text
 
 What this does **not** show: whether the proposal reads the sentence correctly. A wrong proposal can confirm a wrong sentence or contradict a right one; each line prints the calculation so that a person can read it. It has no MCP tool.
 
-### Data contracts (0.17.0 source candidate, not published)
+### Data contracts (0.17.0)
 
 The table does not say what a business means by a column. A data contract is **your own declaration** of that meaning and of the rules its values must hold. TRONM reads one contract in the layout of the [Open Data Contract Standard (ODCS)](https://github.com/bitol-io/open-data-contract-standard), v3, and compares it with a CSV/TSV or flat JSON data file. This is a **bounded subset reader**, not a validator for the whole standard and not an audit of the business.
 
