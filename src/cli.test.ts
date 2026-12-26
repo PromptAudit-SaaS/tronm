@@ -755,7 +755,7 @@ describe("built CLI: figures against data", () => {
       expect(result.stderr).toContain("Nothing was sent or written.");
       expect(result.stderr).toContain("whether the data itself is right");
       const readme = await readFile(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
-      for (const text of [texts.data, texts.rules, texts.reply, result.stdout]) expect(readme).toContain(text.trim());
+      for (const text of [texts.data, texts.rules, texts.reply, result.stdout]) expect(readme.replace(/\r\n/g, "\n")).toContain(text.replace(/\r\n/g, "\n").trim());
       expect((await readdir(root)).sort()).toEqual(["reply.txt", "rules.json", "sales.csv"]);
     } finally { await rm(root, { recursive: true, force: true }); }
   });
