@@ -10,6 +10,14 @@
 
 **It can show this because** it binds your exact words and the SHA-256 of every file you name *before* the AI edits, and re-reads them afterwards. That is plain local code, not a second AI watching the first. It reports what changed; it does not block the write.
 
+### Animated walkthrough
+
+<p align="center"><img src="https://raw.githubusercontent.com/PromptAudit-SaaS/tronm/main/media/file-guardian.gif" alt="Animated TRONM walkthrough: mechanical arms illustrate a simulated AI task, with real local CLI checks reporting an unexpected protected-file change and a deleted test, then checking the corrected files" width="880"></p>
+
+**45-second illustrated demonstration · TRONM 0.17.0.** The AI task and workspace are simulated; the local CLI output comes from a real run on fictional files. The robot and zooms illustrate the workflow, not an AI-client integration. TRONM reports changes after writing; it does not automatically prevent writes or block commits.
+
+### Terminal recording
+
 <p align="center"><img src="assets/demo.gif" alt="Terminal recording in three steps: a person says which file may change, the AI also changes a protected file and deletes a test, and the TRONM step receipt reports the work contract as held with both reasons" width="820"></p>
 
 A person says which file may change. The AI changes that file, rewrites a protected one and deletes a test nobody named. TRONM re-reads the project and says so. It reports the change afterwards; it does not block the write.
