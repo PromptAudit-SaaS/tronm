@@ -439,3 +439,57 @@ test("find_symbol returns metadata in both result forms and enforces its scope",
  const d=MCP_TOOLS.find(t=>t.name === "find_symbol")!.description; for(const word of ["read_skeleton","suggest_context","complete","128 KiB","20 matches","--dir"]) expect(d).toContain(word);
  } finally { await rm(root,{recursive:true,force:true}); }
 });
+
+describe("tool definitions a client chooses from", () => {
+  const names = MCP_TOOLS.map(t => t.name as string);
+  const undescribed = (schema: unknown, at: string): string[] => {
+    if (schema === null || typeof schema !== "object") return [];
+    const node = schema as { properties?: Record<string, unknown>; items?: unknown };
+    const found: string[] = [];
+    for (const [key, value] of Object.entries(node.properties ?? {})) {
+      const text = (value as { description?: unknown }).description;
+      if (typeof text !== "string" || text.trim().length < 12) found.push(`${at}.${key}`);
+      found.push(...undescribed(value, `${at}.${key}`));
+    }
+    if (node.items) found.push(...undescribed(node.items, `${at}[]`));
+    return found;
+  };
+  test("every input field at every depth explains itself", () => {
+    expect(MCP_TOOLS.flatMap(tool => undescribed(tool.inputSchema, tool.name))).toEqual([]);
+  });
+  test("every description says when to use the tool, which other tool to use instead and what comes back", () => {
+    for (const tool of MCP_TOOLS) {
+      const text: string = tool.description, parts = text.split("\n");
+      const use = parts.find(line => line.startsWith("Use when: ")) ?? "";
+      expect(parts.some(line => line.startsWith("Returns: "))).toBe(true);
+      expect(parts.some(line => line.startsWith("Limits: "))).toBe(true);
+      expect(use).toMatch(/ instead | first | Skip it /);
+      expect(names.some(other => other !== tool.name && use.includes(other))).toBe(true);
+      expect(parts[0]?.length ?? 0).toBeLessThanOrEqual(260);
+      expect(text.length).toBeLessThanOrEqual(1300);
+    }
+  });
+  test("a directory requirement is named as a start option, never as a tool argument", async () => {
+    for (const name of ["prepare_guide", "prepare_task", "prepare_contract", "read_closing", "suggest_context", "read_skeleton", "find_symbol"]) {
+      const tool = MCP_TOOLS.find(t => t.name === name)!;
+      expect(tool.description).toContain("a start option, not a tool argument");
+      expect(Object.keys(tool.inputSchema.properties)).not.toContain("dir");
+    }
+    for (const [name, input] of [["read_closing", {}], ["suggest_context", { words: "Change src/a.ts." }], ["read_skeleton", { path: "src/a.ts" }], ["find_symbol", { name: "wanted" }]] as const) {
+      const refused = await callTool(name, input, { version: "9.9.9", directory: null, date: () => "2026-12-24" });
+      expect(refused.isError).toBe(true);
+      expect(refused.content[0]?.text).toContain("--dir");
+    }
+  });
+  test("the fields a description promises are the fields a call returns", async () => {
+    const ctx = { version: "9.9.9", directory: null, date: () => "2026-12-24" };
+    const keys = async (name: string, input: Record<string, unknown>) => Object.keys((await callTool(name, input, ctx)).structuredContent ?? {});
+    expect(await keys("draft_guide", { words: "Add a note field to the form." })).toEqual(["words", "instructions", "boundary"]);
+    expect(await keys("understand", { words: "make it nicer pls" })).toEqual(["instructions", "next"]);
+    expect(await keys("plan_software", { facts: "A booking page for a bakery." })).toEqual(["instructions", "next"]);
+    expect(await keys("working_agreement", {})).toEqual(["source", "agreement", "note"]);
+    const reply = await keys("check_reply", { reply: "This always works." });
+    for (const field of ["findings", "correction", "scope", "note"]) expect(reply).toContain(field);
+    expect(await keys("prepare_answer", { plan: { words: "Explain the price.", requirements: [{ id: "price", quote: "the price" }] } })).toEqual(["answerId", "requirements", "originalWords", "boundary"]);
+  });
+});

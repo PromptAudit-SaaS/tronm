@@ -19,6 +19,9 @@ import { CONTEXT_BOUNDARY, CONTEXT_LIMITS, SKIP_TEXT, contextOrder, suggestConte
 import { findSymbols, SYMBOL_BOUNDARY } from "./symbol";
 import { SKELETON_BOUNDARY, SKELETON_LIMITS, readSkeleton, skeletonText } from "./skeleton";
 import { assessContract, bindContract, blockerText } from "./contract";
+import { DATA_FORMAT, DATA_LIMITS, checkData, parseTable, renderData } from "./data";
+import { CLAIMS_FORMAT, checkClaims, claimsRequest, renderClaims } from "./claims";
+import { ODCS_FORMAT, checkContract, contractDefinitions, readContract, renderContract } from "./odcs";
 import { issueWitness, parseWitness, receiptSignal, renderSignal, renderWitness, verificationSignal, verifyWitness } from "./witness";
 import { conduct, type Ask } from "./run";
 import { startUi } from "./ui";
@@ -30,7 +33,7 @@ import { composeBrief } from "./communication";
 import { HANDOVER_FILE, automaticStart, readHandover, serializeHandover, writeHandover } from "./resume";
 import { CLOSING_CHECKS, OUTCOME_LABEL, OUTCOME_LABEL_EN, STANDING_RULE, STANDING_RULE_EN, checkText, composeHandover, fingerprint, type CheckAnswer, type CheckState } from "./handover";
 
-export const VERSION = "0.16.1";
+export const VERSION = "0.17.0";
 const HELP = `TRONM ${VERSION} — helps an AI understand what a person means, and keeps the work honest.
 
 Two ways to work
@@ -120,6 +123,53 @@ Check
                                        transcript it names, and runs the witness word check. Exit 2 hands the findings back to the
                                        AI once per turn. The tool starts it, not the AI. Reads only.
   tronm hook --config [--lang <en|de>] Print the settings entry with this fixed release. Nothing is written.
+  tronm data <data file> <reply file> [--rules <rules.json>] [--path <list>] [--header <line>] [--code <code>] [--lang <en|de>] [--json]
+                                       Are the figures of a reply in the data? Reads one CSV/TSV file with a header line or a JSON
+                                       list of flat objects (at most ${DATA_LIMITS.rows} rows) and compares every figure the reply writes in digits
+                                       by value: a cell, a column sum, mean, smallest or largest value, a row count, or a sum,
+                                       difference or share of other figures of the reply. One line per figure says where it was
+                                       found. Exit 2 when a figure has no match, stands only in another row or column than the
+                                       sentence names, or a value the rules say must be named is missing.
+                                       --rules: your own {"terms": {"word": "column"}, "watch": [{"column": "…", "value": "…"}],
+                                       "measures": [{"name": "…", "numerator": "column", "denominator": "column"}]}.
+                                       Nested JSON: an object that holds one list of objects is read as that list (--path
+                                       <keys.joined.by.points> when it holds several); objects inside a row become columns such
+                                       as konto.saldo. Lists inside a row and numbers outside the list are not read and are
+                                       named as not checkable (exit 3). "totals": [{"total": "path", "column": "…", "where":
+                                       {"column": "…", "value": "…"}}] in the rules has a stated total recomputed from its column.
+                                       Period table (a yearly ledger: one column per month and a total column): "matrix":
+                                       {"label": "column", "columns": ["Jan", …], "total": "column", "empty": "zero", "sums":
+                                       [{"row": "…", "plus": ["…"], "minus": ["…"]}]} has every row recomputed against its total and
+                                       every declared sum of rows in each column. Without "empty": "zero" an empty cell is not a 0.
+                                       Statement with rate and base (a monthly pay slip): "rates": {"label": "column", "rate":
+                                       "column", "base": "column", "amount": "column", "round": 0.05, "sums": [{"row": "…", "plus":
+                                       ["…"], "minus": ["…"]}]} has every line with a rate (in percent) and a base recomputed and
+                                       every declared sum of lines. Without "round" amounts are rounded to 0.01.
+                                       Summary line under the table: "footer": {"label": "column", "row": "Total", "columns":
+                                       ["…"]} takes the last line out of the data lines and recomputes each named column from the
+                                       lines above. Undeclared, a last line that equals the sum above it is named as not checkable
+                                       (exit 3); "footer": "none" states that it is a data line.
+                                       Lines above the table (client, period, export date): a header line further down is recognised
+                                       by shape and named as not checkable (exit 3) until you declare it with --header <line number>.
+                                       --code: compare with the code of an earlier run on the same files (format ${DATA_FORMAT}).
+                                       Arithmetic and text matching, no model. It does not show that the data is right or that the
+                                       reply means what the figure says; a value that matches by coincidence counts as found.
+  tronm data <data file> <reply file> --request
+                                       Second way (format ${CLAIMS_FORMAT}, source only): print a request for any AI to say, per sentence,
+                                       which column, rows and calculation it means. The request carries the reply, the column names
+                                       and the distinct values of text columns; no numeric cell. Nothing is sent.
+  tronm data <data file> <reply file> --claims <file> | --ask [--lang <en|de>] [--json]
+                                       Check that proposal: the quote must stand literally in the reply and the columns must exist;
+                                       the value is recomputed locally. Each claim: matches, differs, not checkable or rejected.
+                                       Exit 2 when a claim differs. --ask sends the request once to your own model (TRONM_API_URL).
+                                       The proposal is not checked for reading the sentence correctly.
+  tronm data <data file> --odcs <contract.yaml|json> [--object <name>] [--lang <en|de>] [--json]
+                                       Data contract (format ${ODCS_FORMAT}, source only): read one contract in the layout of the Open
+                                       Data Contract Standard v3 and compare each declared column with the data file: present,
+                                       logical type, required, unique, key, numeric and length limits. Exit 2 on a deviation.
+                                       Quality rules, patterns, formats and nested types are listed as not checked. With --request
+                                       or --ask, --odcs adds the business name and description of each column to the request.
+                                       The contract is your statement; conforming to it does not show that the data is right.
   tronm check <order> <answer>         Print a model-review request comparing meaning against the order; list absolute/effect wording locally.
   tronm check <order> <answer> --reply <file> | --ask
                                        Check model-proposed deviations and missing requirements; not factual verification.
@@ -166,8 +216,8 @@ Input: a file, a pipe or one interactive line. Without --ask nothing is sent any
 --write changes only ${MEMORY_FILE}, ${HANDOVER_FILE} and TRONM's own marked section in the rule file you name; an existing rule file is backed up first.
 Results go to stdout, notes to stderr. No telemetry. No guarantee of correctness, security or legal compliance.`;
 
-const VALUE_FLAGS = new Set(["--words", "--reply", "--answer", "--dir", "--operator", "--markets", "--users", "--port", "--lang", "--file", "--goal", "--first", "--accept", "--not", "--existing", "--limits", "--done", "--open", "--next", "--project", "--decisions", "--keep", "--checks", "--files", "--after", "--before", "--contract", "--previous", "--reason"]);
-const BOOLEAN_FLAGS = new Set(["--ask", "--skip", "--yes", "--json", "--write", "--strict", "--revise", "--online", "--template", "--config", "--verify", "--bind", "--auto", "--help", "--version"]);
+const VALUE_FLAGS = new Set(["--path", "--header", "--odcs", "--object", "--words", "--reply", "--answer", "--dir", "--operator", "--markets", "--users", "--port", "--lang", "--file", "--goal", "--first", "--accept", "--not", "--existing", "--limits", "--done", "--open", "--next", "--project", "--decisions", "--keep", "--checks", "--files", "--after", "--before", "--contract", "--previous", "--reason", "--rules", "--code", "--claims"]);
+const BOOLEAN_FLAGS = new Set(["--ask", "--skip", "--yes", "--json", "--write", "--strict", "--revise", "--online", "--template", "--config", "--verify", "--bind", "--auto", "--help", "--version", "--request"]);
 function parseArgs(argv: string[]) {
   const positional: string[] = [];
   const values = new Map<string, string>();
@@ -309,6 +359,79 @@ async function check(args: Args) {
   if (args.flags.has("--json")) { stdout.write(`${JSON.stringify(review, null, 2)}\n`); return; }
   reviewNotes(review);
   if (review.followUp) stdout.write(`${review.followUp}\n`); else note("No follow-up needed from this review.");
+}
+
+/** Figures of a reply against one named data file. Reads three files at most (a data contract is one of them); sends nothing without --ask and writes nothing. */
+async function data(args: Args) {
+  limit(args.positional, 2);
+  const [dataFile, replyFile] = args.positional;
+  const rulesFile = args.values.get("--rules");
+  const lang = language(args);
+  const contractFile = args.values.get("--odcs");
+  const objectName = args.values.get("--object");
+  const listPath = args.values.get("--path");
+  if (objectName !== undefined && contractFile === undefined) throw new Error("--object belongs to --odcs.");
+  const headerText = args.values.get("--header");
+  if (headerText !== undefined && !/^[1-9]\d{0,6}$/.test(headerText.trim())) throw new Error("--header needs the line number of the header line, for example --header 4.");
+  const headerLine = headerText === undefined ? undefined : Number(headerText.trim());
+  if (headerLine !== undefined && (contractFile !== undefined || args.values.get("--claims") !== undefined || args.flags.has("--request") || args.flags.has("--ask"))) throw new Error("--header belongs to the figure check (data file and reply file); --odcs, --request, --claims and --ask read a table that starts with its header line.");
+  if (listPath !== undefined && (contractFile !== undefined || args.values.get("--claims") !== undefined || args.flags.has("--request") || args.flags.has("--ask"))) throw new Error("--path belongs to the figure check (data file and reply file); --odcs, --request, --claims and --ask read flat data only.");
+  if (contractFile !== undefined && dataFile && !replyFile) {
+    if (rulesFile !== undefined || args.values.get("--code") !== undefined || args.values.get("--claims") !== undefined || args.flags.has("--request") || args.flags.has("--ask")) throw new Error("Without a reply file --odcs only compares the data file with the contract.");
+    const report = checkContract(await readFileArg(dataFile), await readFileArg(contractFile), lang, objectName);
+    stdout.write(args.flags.has("--json") ? `${JSON.stringify(report, null, 2)}\n` : `${renderContract(report, VERSION, lang)}\n`);
+    for (const text of report.notes) note(`Note: ${text}`);
+    if (report.status === "differs") process.exitCode = 2;
+    note(report.boundary);
+    note("Nothing was sent or written.");
+    return;
+  }
+  if (!dataFile || !replyFile) throw new Error("Usage: tronm data <data file> <reply file> [--rules <rules.json>] [--path <list>] [--header <line>] [--code <code>] [--lang <en|de>] [--json]");
+  const claimsFile = args.values.get("--claims");
+  if (args.flags.has("--request") || claimsFile !== undefined || args.flags.has("--ask")) {
+    if (rulesFile !== undefined || args.values.get("--code") !== undefined) throw new Error("--rules and --code belong to the figure check, not to --request, --claims or --ask.");
+    if ([args.flags.has("--request"), claimsFile !== undefined, args.flags.has("--ask")].filter(Boolean).length > 1) throw new Error("Use one of --request, --claims or --ask.");
+    const dataText = await readFileArg(dataFile);
+    const reply = await readFileArg(replyFile);
+    if (contractFile !== undefined && claimsFile !== undefined) throw new Error("--odcs adds definitions to the request (--request or --ask); a finished proposal is checked without it.");
+    const definitions = contractFile === undefined ? [] : contractDefinitions(readContract(await readFileArg(contractFile), objectName), parseTable(dataText));
+    const request = claimsRequest(dataText, reply, definitions);
+    if (contractFile !== undefined) note(`Data contract: business name or description of ${definitions.length} column(s) added to the request. The data file was not compared with the contract here; run tronm data <data file> --odcs <contract> for that.`);
+    if (args.flags.has("--request")) {
+      stdout.write(`${request.system}\n\n${request.user}\n`);
+      note("\nNothing was sent. The text above carries your reply, the column names and the distinct values of text columns; no numeric cell.");
+      note("Paste it into any AI, save its answer to a file and run:\n  tronm data <data file> <reply file> --claims <that file>");
+      return;
+    }
+    let proposal: string;
+    if (claimsFile !== undefined) proposal = await readFileArg(claimsFile);
+    else {
+      const provider = providerFromEnv(env);
+      note("Sending the reply, the column names and the distinct values of text columns once to the model set in TRONM_API_URL …");
+      proposal = await askModel(provider, request.system, request.user, fetch, { fast: false });
+    }
+    const report = checkClaims(dataText, reply, proposal, lang);
+    stdout.write(args.flags.has("--json") ? `${JSON.stringify(report, null, 2)}\n` : `${renderClaims(report, VERSION, lang)}\n`);
+    for (const text of report.notes) note(`Note: ${text}`);
+    if (report.status === "contradicted") process.exitCode = 2;
+    else if (report.status === "open") process.exitCode = 3;
+    note(report.boundary);
+    note(claimsFile !== undefined ? "Nothing was sent or written." : "One request was sent to your own model. Nothing was written.");
+    return;
+  }
+  if (contractFile !== undefined) throw new Error("--odcs belongs to the contract comparison (no reply file) or to --request / --ask.");
+  const report = checkData(await readFileArg(dataFile), await readFileArg(replyFile), rulesFile === undefined ? null : await readFileArg(rulesFile), lang, listPath ?? "", headerLine);
+  stdout.write(args.flags.has("--json") ? `${JSON.stringify(report, null, 2)}\n` : `${renderData(report, VERSION, lang)}\n`);
+  for (const text of report.notes) note(`Note: ${text}`);
+  const expected = args.values.get("--code");
+  if (expected !== undefined) {
+    if (expected.trim() === report.code) note("Code matches: same data, reply, rules and result as the run that printed it.");
+    else { note(`Code differs: this run gives ${report.code}. The data, the reply, the rules or the result is not what that run saw.`); process.exitCode = 2; }
+  }
+  if (report.status === "findings") process.exitCode = 2;
+  else if (report.status === "not-checkable" && process.exitCode !== 2) process.exitCode = 3;
+  note(report.boundary);
+  note("Nothing was sent or written.");
 }
 
 async function memory(args: Args) {
@@ -809,6 +932,7 @@ async function main() {
       if (report.status === "hold") process.exitCode = 2;
     }
   }
+  else if (command === "data") await data(args);
   else if (command === "context") await context(args);
   else if (command === "symbol") await symbolSearch(args);
   else if (command === "skeleton") await skeleton(args);

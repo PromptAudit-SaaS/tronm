@@ -80,8 +80,17 @@ Not performed: a real Claude Code or Claude Desktop session with 0.16.0, submiss
 
 Read-back, 22 December 2026 (owner instruction): the MCP Registry API returned 0.16.0, status `active`, `isLatest: true`, published at `2026-12-22T16:17:19.185395Z` (workflow run `51107146657`). The environment `npm-release` now reports a `required_reviewers` rule naming the owner account. The chat check's fixed version was moved to 0.16.0 with the npm integrity of that version. The new demo recording and the corrected tool-count sentence are on `main` (`620df4c3`); the macOS jobs of the CI run for `cb8f295f` had not started when this was written.
 
-## 0.16.1 source candidate (not published)
+## 0.16.1 (published 22 December 2026)
 
 Prepared locally, 22 December 2026, after the owner's test in a real AI client: with TRONM the answer used «Sie» for an informal request (two conversations), without it «du» (one conversation). The reading instructions prescribed the formal form; they now follow the person's own form of address, and the German order carries the same rule. Nothing else changed: no command, tool, detection rule, receipt or contract format. CLI version, package and Registry draft align at 0.16.1. The manifest stays private; this preparation creates no tag, upload, npm publication or Registry submission.
 
 Measured before the version change: `scripts/tronm-intent-eval.ts --package`, 20 inputs each run twice, 40 of 40 runs met the per-case criteria (test protocol 0621). The README recording remains the measured 0.16.0 recording. Not performed: an AI-client session with this wording, more than two inputs for this rule, other models.
+
+Publication read-back, 22 December 2026: CI run 51164462170 passed all six jobs on its third attempt (the macOS job had been cancelled twice before any test step ran). `main` and tag `v0.16.1` point to `8ab7e040`. Publish run 51172067954 waited on the `npm-release` environment review and was approved after the owner's word in chat. The npm registry returns 0.16.1 as `latest`; an install reported one verified attestation, `--version` printed 0.16.1 and the built CLI contains the new wording. Not submitted to the MCP Registry. Not checked: an AI-client session with this version.
+
+
+## 0.17.0 source candidate (26 December 2026, not published)
+
+Owner request: prepare the new TRONM release. Package manifest, CLI runtime and MCP Registry descriptor now name 0.17.0. The monorepo manifest remains private. This candidate includes the three-outcome data check (`tronm-data-12`), nested JSON with declared totals, yearly matrices, declared percentage/base calculations and sums, header recognition and declared last-line totals; structured claims and data contracts report suspected footer lines without silently dropping them. The revised MCP descriptions, field descriptions, `glama.json` and version-aligned `server.json` are retained.
+
+Local preparation checked: 536/536 tests in this project and 536/536 in an independently assembled copy; package typecheck passed. The actual npm-pack archive contained nine allowlisted regular files. A fresh installation reported 0.17.0, ran the demo, printed the hook configuration pinned to 0.17.0 and initialized the Node stdio MCP process with twenty tools (Linux only). The private candidate archive has integrity `sha512-7DNkPtPOtr/X2qraZmxG3hA4zcOStcTRh+xTKhtaK/UmrukVM3ngoacCy1BV1Yz4yzUY/6DGkuq7ERRedimmfw==`; this is not an npm registry integrity or publication proof. GitHub CI, npm publication, Registry submission and a real AI-client session are separate evidence. No source edit is publication, and the fixed chat-check version is unchanged.

@@ -1,0 +1,31 @@
+Artikel;Lagerort;Warengruppe;Zustand;Bestand;Mindestbestand;Stueckpreis_CHF;Lieferzeit_Tage
+A-700;Halle Süd;Dichtungen;Verfügbar;195;20;11.84;
+A-701;Aussenlager;Dichtungen;Verfügbar;192;20;26.69;
+A-702;Halle Nord;Schrauben;Verfügbar;244;100;22.48;
+A-703;Halle Süd;Kabel;Verfügbar;378;150;16.52;
+A-704;Halle Nord;Filter;Verfügbar;103;150;;
+A-705;Halle Süd;Filter;Bestellt;0;150;3.73;7
+A-706;Halle Nord;Dichtungen;Verfügbar;35;50;33.77;
+A-707;Halle Süd;Schrauben;Bestellt;0;20;1.8;10
+A-708;Halle Süd;Kabel;Verfügbar;162;50;14.9;
+A-709;Halle Nord;Kabel;Bestellt;0;50;35.47;10
+A-710;Halle Süd;Dichtungen;Verfügbar;107;20;21.7;
+A-711;Halle Süd;Filter;Verfügbar;112;100;23.14;
+A-712;Aussenlager;Dichtungen;Verfügbar;78;20;32.79;
+A-713;Aussenlager;Dichtungen;Verfügbar;285;50;31.86;
+A-714;Halle Nord;Dichtungen;Verfügbar;365;20;10.98;
+A-715;Halle Süd;Dichtungen;Bestellt;0;100;28.21;5
+A-716;Aussenlager;Kabel;Verfügbar;48;150;33.79;
+A-717;Aussenlager;Dichtungen;Gesperrt;210;20;1.62;
+A-718;Aussenlager;Dichtungen;Verfügbar;319;20;18.48;
+A-719;Aussenlager;Kabel;Verfügbar;38;100;18.53;
+A-720;Halle Nord;Kabel;Verfügbar;42;100;20.35;
+A-721;Halle Nord;Schrauben;Bestellt;0;20;6.9;7
+A-722;Aussenlager;Kabel;Verfügbar;326;150;;
+A-723;Halle Nord;Schrauben;Gesperrt;368;100;34.74;
+A-724;Halle Nord;Schrauben;Bestellt;0;150;18.31;7
+A-725;Aussenlager;Filter;Bestellt;0;50;4.66;5
+A-726;Halle Nord;Filter;Gesperrt;293;150;5.16;
+A-727;Halle Nord;Filter;Verfügbar;337;150;35.11;
+A-728;Halle Nord;Filter;Verfügbar;282;150;9.83;
+A-729;Aussenlager;Schrauben;Bestellt;0;50;28.27;5

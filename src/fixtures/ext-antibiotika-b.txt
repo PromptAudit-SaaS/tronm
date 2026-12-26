@@ -1,0 +1,9 @@
+Quartalsbericht Q3 2026 – Medikationsübersicht (Klinikleitung Summary)
+
+Im dritten Quartal 2026 (Juli bis September 2026) wurden 25 dokumentierte Dosierungseinträge über vier Bettenstationen ausgewertet. Davon gelten 21 Gaben als aktiv (18 abgeschlossen, 3 offen), während 4 Einträge storniert wurden. Dies entspricht einer Stornoquote von 16.00 % nach Anzahl beziehungsweise 16.07 % gemessen am gesamten verordneten Rohvolumen (17.03 % am gebuchten Verabreicht-Volumen). Die Stornierungen umfassen 9'000 mg verordnet (9'000 mg gebucht).
+
+Bereinigt um die stornierten Datensätze beläuft sich das aktive Gesamt-Verordnungsvolumen auf 47'000 mg und die effektiv verabreichte Gesamtmenge auf 45'350 mg (Verabreichungsquote: 93.30 %). Die durchschnittlich verabreichte Einzeldosis der aktiven Einträge liegt bei 2'088.10 mg. Über alle aktiven Gaben hinweg wurde eine durchschnittliche Nebenwirkungsrate von 4.2 % dokumentiert, was auf eine gute klinische Verträglichkeit der eingesetzten Antibiotika hinweist.
+
+Nach Stationen (ohne Stornierungen, effektiv verabreicht) entfällt das grösste Volumen auf die Onkologie mit 13'700 mg (6 Einträge, Anteil 31.24 %), gefolgt von der Chirurgie mit 13'000 mg (5 Einträge, 29.65 %), der Neurologie mit 8'600 mg (5 Einträge, 19.61 %) und der Kardiologie mit 8'550 mg (5 Einträge, 19.50 %).
+
+Auf Wirkstoffebene führt Piperacillin/Tazobactam mit 25'200 mg verabreichter Menge (6 Gaben, Ø 4'200.00 mg), vor Cefuroxim mit 7'050 mg (6 Gaben, Ø 1'175.00 mg), Vancomycin mit 6'800 mg (5 Gaben, Ø 1'360.00 mg) und Meropenem mit 4'800 mg (4 Gaben, Ø 1'200.00 mg).

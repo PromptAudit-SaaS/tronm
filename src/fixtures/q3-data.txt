@@ -1,0 +1,26 @@
+Filiale,Datum,Produkt,Netto_CHF,Brutto_CHF,Status
+Zürich,2026-07-03,Cloud-Lizenz Pro,2400.00,2594.40,Abgeschlossen
+Bern,2026-07-07,Workstation X5,3600.00,3891.60,Abgeschlossen
+Basel,2026-07-11,Support-Paket Plus,1200.00,1297.20,Abgeschlossen
+Luzern,2026-07-15,Netzwerk-Router R3,850.00,918.85,Storniert
+Zürich,2026-07-18,Workstation X5,5400.00,5837.40,Abgeschlossen
+Bern,2026-07-22,Cloud-Lizenz Pro,1800.00,1945.80,Abgeschlossen
+Basel,2026-07-25,Netzwerk-Router R3,1400.00,1513.40,Abgeschlossen
+Zürich,2026-07-29,Support-Paket Plus,1650.00,1783.65,Abgeschlossen
+Luzern,2026-08-04,Cloud-Lizenz Pro,2200.00,2378.20,Abgeschlossen
+Bern,2026-08-07,Support-Paket Plus,950.00,1026.95,Storniert
+Basel,2026-08-12,Workstation X5,4200.00,4540.20,Abgeschlossen
+Zürich,2026-08-14,Netzwerk-Router R3,1900.00,2053.90,Abgeschlossen
+Luzern,2026-08-19,Workstation X5,3100.00,3351.10,Abgeschlossen
+Bern,2026-08-21,Netzwerk-Router R3,1150.00,1243.15,Abgeschlossen
+Zürich,2026-08-26,Cloud-Lizenz Pro,3200.00,3459.20,Storniert
+Basel,2026-08-28,Cloud-Lizenz Pro,2600.00,2810.60,Abgeschlossen
+Luzern,2026-09-02,Support-Paket Plus,1350.00,1459.35,Abgeschlossen
+Zürich,2026-09-05,Workstation X5,4800.00,5188.80,Abgeschlossen
+Bern,2026-09-09,Workstation X5,2900.00,3134.90,Offen
+Basel,2026-09-14,Support-Paket Plus,1500.00,1621.50,Abgeschlossen
+Luzern,2026-09-17,Netzwerk-Router R3,1750.00,1891.75,Offen
+Zürich,2026-09-21,Support-Paket Plus,2100.00,2270.10,Abgeschlossen
+Bern,2026-09-24,Cloud-Lizenz Pro,2050.00,2216.05,Storniert
+Basel,2026-09-26,Netzwerk-Router R3,1300.00,1405.30,Offen
+Luzern,2026-09-29,Cloud-Lizenz Pro,2750.00,2972.75,Abgeschlossen

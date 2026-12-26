@@ -3,7 +3,7 @@
   "name": "io.github.PromptAudit-SaaS/tronm",
   "title": "TRONM",
   "description": "Local intent-reading checks, project memory and SHA-256 step receipts for human-AI work.",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "repository": {
     "url": "https://github.com/PromptAudit-SaaS/tronm",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@promptaudit/tronm",
-      "version": "0.16.1",
+      "version": "0.17.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

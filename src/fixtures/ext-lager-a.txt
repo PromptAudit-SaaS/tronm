@@ -1,0 +1,16 @@
+Lagerbericht Dezember 2026
+
+Der Bericht umfasst 30 Artikel in 3 Lagerorten. Verfügbar sind 19 Artikel, gesperrt 3, und 8 Artikel sind bestellt.
+Der gesamte Bestand beträgt 4519 Stück; auf verfügbare Artikel entfallen davon 3648 Stück.
+
+- Halle Nord: 12 Artikel, Bestand 2069 Stück, davon 6 Artikel unter dem Mindestbestand.
+- Halle Süd: 8 Artikel, Bestand 954 Stück, davon 3 Artikel unter dem Mindestbestand.
+- Aussenlager: 10 Artikel, Bestand 1496 Stück, davon 4 Artikel unter dem Mindestbestand.
+
+Die Warengruppe Schrauben zählt 6 Artikel. Der höchste Stückpreis liegt bei 34.74 CHF, der tiefste bei 1.80 CHF, der Durchschnitt bei 18.75 CHF (6 Artikel mit Preis).
+Die Warengruppe Dichtungen zählt 10 Artikel. Der höchste Stückpreis liegt bei 33.77 CHF, der tiefste bei 1.62 CHF, der Durchschnitt bei 21.79 CHF (10 Artikel mit Preis).
+Die Warengruppe Kabel zählt 7 Artikel. Der höchste Stückpreis liegt bei 35.47 CHF, der tiefste bei 14.90 CHF, der Durchschnitt bei 23.26 CHF (6 Artikel mit Preis).
+Die Warengruppe Filter zählt 7 Artikel. Der höchste Stückpreis liegt bei 35.11 CHF, der tiefste bei 3.73 CHF, der Durchschnitt bei 13.60 CHF (6 Artikel mit Preis).
+
+Für die 8 bestellten Artikel beträgt die längste Lieferzeit 10 Tage und die kürzeste 5 Tage. Für 2 Artikel ist kein Stückpreis hinterlegt.
+Der Artikel A-707 hat einen Bestand von 0 bei einem Mindestbestand von 20.

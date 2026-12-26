@@ -1,0 +1,9 @@
+# Bericht: Was zeigt die Tabelle?
+
+Die Tabelle enthält 12 Regionen. Zusammen gab es 329 Tests. Davon waren 32 positiv.
+
+In Nord waren 10 Tests positiv. In Süd waren 8 Tests positiv. In See gab es keinen positiven Test. In Hof gab es 1 positiven Test bei 4 Tests.
+
+Bei Süd stehen Kosten von CHF 0. Bei den anderen Regionen stehen Kosten über CHF 0.
+
+Alle Zahlen sind erfunden und nur zum Üben da.

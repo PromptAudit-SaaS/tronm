@@ -1,0 +1,18 @@
+Auswertung Kundendienst, 3. Quartal 2026
+
+Im Quartal gingen 36 Tickets ein. 25 davon sind gelöst, 8 noch offen und 3 wurden abgebrochen. Damit sind 69.4 % aller Tickets gelöst.
+
+Das Team Technik bearbeitete 13 Tickets, von denen 12 gelöst sind. Die erfasste Bearbeitungsdauer summiert sich auf 740 Minuten (12 Tickets mit Dauer), im Mittel 61.7 Minuten. An Gutschriften wurden 125.00 CHF gewährt.
+Das Team Vertrag bearbeitete 13 Tickets, von denen 8 gelöst sind. Die erfasste Bearbeitungsdauer summiert sich auf 525 Minuten (10 Tickets mit Dauer), im Mittel 52.5 Minuten. An Gutschriften wurden 125.00 CHF gewährt.
+Das Team Zahlung bearbeitete 10 Tickets, von denen 5 gelöst sind. Die erfasste Bearbeitungsdauer summiert sich auf 330 Minuten (6 Tickets mit Dauer), im Mittel 55.0 Minuten. An Gutschriften wurden 60.00 CHF gewährt.
+
+Über den Kanal E-Mail kamen 14 Tickets mit zusammen 36 Kontakten.
+Über den Kanal Telefon kamen 11 Tickets mit zusammen 43 Kontakten.
+Über den Kanal Portal kamen 11 Tickets mit zusammen 31 Kontakten.
+
+Im Juli wurden 14 Tickets eröffnet; die längste Bearbeitung dauerte 120 Minuten, die Gutschriften beliefen sich auf 40.00 CHF.
+Im August wurden 11 Tickets eröffnet; die längste Bearbeitung dauerte 120 Minuten, die Gutschriften beliefen sich auf 105.00 CHF.
+Im September wurden 11 Tickets eröffnet; die längste Bearbeitung dauerte 120 Minuten, die Gutschriften beliefen sich auf 165.00 CHF.
+
+Bei 2 Tickets fehlt die Zahl der Kontakte. Bei 8 offenen Tickets ist keine Dauer eingetragen. Insgesamt wurden 310.00 CHF gutgeschrieben, verteilt auf 11 Tickets; das sind durchschnittlich 28.18 CHF je Ticket mit Gutschrift.
+Das Ticket T-4111 vom Team Vertrag hatte 3 Kontakte.

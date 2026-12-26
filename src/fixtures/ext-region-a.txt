@@ -1,0 +1,11 @@
+# Bericht: Testangebot nach Region
+
+**Datengrundlage:** synthetische regionale Übersicht, 12 Regionen. Die Quote bezeichnet positive Fälle geteilt durch Tests; sie ist keine Bevölkerungsquote.
+
+Insgesamt wurden 329 Tests dokumentiert, davon 32 mit positivem Ergebnis. Das entspricht 9,7 % (32/329). Die 12 Regionen umfassen zusammen 3’490 Einwohnerinnen und Einwohner. Die ausgewiesenen Kosten summieren sich auf CHF 1’245.
+
+Nord verzeichnete 10 positive Ergebnisse bei 100 Tests (10,0 %), Süd 8 bei 80 (10,0 %). In See, Tal und Insel gab es je 0 positive Ergebnisse; das bedeutet null beobachtete positive Tests in diesen kleinen Stichproben, nicht den Nachweis, dass dort niemand betroffen ist. Hof hatte 1 positives Ergebnis bei 4 Tests (25,0 %), eine hohe Quote auf sehr kleiner Fallzahl.
+
+Süd ist die einzige Region mit Kosten von CHF 0 in dieser Tabelle. Das belegt keine allgemeine Kostenfreiheit des Angebots.
+
+*Hinweis: Sämtliche Angaben sind synthetisch und dienen der Prüfung von Datenberichten.*

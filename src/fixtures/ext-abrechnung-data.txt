@@ -1,0 +1,26 @@
+Fall_ID,Abteilung,Datum,Tariftyp,Leistungsgruppe,Fakturiert_CHF,Erstattet_CHF,Status
+A-2601,Kardiologie,2026-07-02,SwissDRG,Rhythmusablation,11200.00,11200.00,Abgeschlossen
+A-2602,Orthopädie,2026-07-03,TARMED,Ambulante Nachkontrolle,380.00,320.00,Abgeschlossen
+A-2603,Innere Medizin,2026-07-07,SwissDRG,Pneumonie-Therapie,6400.00,5760.00,Abgeschlossen
+A-2604,Chirurgie,2026-07-10,TARMED,Wundversorgung ambulant,540.00,540.00,Storniert
+A-2605,Orthopädie,2026-07-14,SwissDRG,Knieprothese,14800.00,13620.00,Abgeschlossen
+A-2606,Kardiologie,2026-07-17,TARMED,Echokardiografie,620.00,550.00,Abgeschlossen
+A-2607,Chirurgie,2026-07-21,SwissDRG,Appendektomie,7200.00,7200.00,Abgeschlossen
+A-2608,Innere Medizin,2026-07-24,TARMED,Spezialkonsultation,420.00,360.00,Abgeschlossen
+A-2609,Orthopädie,2026-08-03,TARMED,Gelenkpunktion,460.00,460.00,Abgeschlossen
+A-2610,Kardiologie,2026-08-06,SwissDRG,Koronarangiografie,8400.00,8400.00,Storniert
+A-2611,Chirurgie,2026-08-11,TARMED,Kleinchirurgie ambulant,780.00,780.00,Abgeschlossen
+A-2612,Innere Medizin,2026-08-14,SwissDRG,Herzinsuffizienz,6800.00,6120.00,Abgeschlossen
+A-2613,Orthopädie,2026-08-18,SwissDRG,Hüftprothese,15600.00,14040.00,Abgeschlossen
+A-2614,Kardiologie,2026-08-21,TARMED,Langzeit-EKG,340.00,310.00,Abgeschlossen
+A-2615,Innere Medizin,2026-08-25,SwissDRG,Diabetes-Einstellung,5200.00,5200.00,Storniert
+A-2616,Chirurgie,2026-08-28,SwissDRG,Cholezystektomie,8200.00,7790.00,Abgeschlossen
+A-2617,Orthopädie,2026-09-01,TARMED,Bildgebung MRT-Befund,690.00,600.00,Abgeschlossen
+A-2618,Kardiologie,2026-09-04,SwissDRG,Schrittmacher-Implant,13400.00,12730.00,Offen
+A-2619,Chirurgie,2026-09-08,TARMED,Nachsorge ambulant,290.00,290.00,Offen
+A-2620,Innere Medizin,2026-09-11,TARMED,Infusionsbehandlung,480.00,420.00,Abgeschlossen
+A-2621,Orthopädie,2026-09-15,SwissDRG,Arthroskopie,6200.00,6200.00,Storniert
+A-2622,Kardiologie,2026-09-18,TARMED,Belastungs-EKG,510.00,460.00,Offen
+A-2623,Innere Medizin,2026-09-22,SwissDRG,Sepsis-Behandlung,9800.00,8820.00,Abgeschlossen
+A-2624,Chirurgie,2026-09-25,TARMED,Fadenentfernung,210.00,210.00,Abgeschlossen
+A-2625,Orthopädie,2026-09-29,SwissDRG,Wirbelsäuleneingriff,12600.00,11340.00,Offen

@@ -1,0 +1,11 @@
+Quartalsbericht Q3 2026 – Serumkonzentrationen in mg/L
+
+Im dritten Quartal 2026 (Juli bis September 2026) wurden über vier Klinikstationen 21 Laborproben mit einer technischen Gesamt-Kontrollsumme von 471'000 mg/L ausgewertet. Sämtliche in diesem Bericht genannten Konzentrationswerte sind in Milligramm pro Liter (mg/L) angegeben. Der Durchschnittswert über alle 21 Proben betrug 22'428.57 mg/L.
+
+Im Monatsverlauf lag die Kontrollsumme im Juli bei 198'100 mg/L (7 Proben, Ø 28'300.00 mg/L), im August bei 144'500 mg/L (6 Proben, Ø 24'083.33 mg/L) und im September bei 128'400 mg/L (8 Proben, Ø 16'050.00 mg/L).
+
+Nach Stationen entfielen 171'600 mg/L auf die Intensivstation (6 Proben, Anteil 36.43 %), 123'700 mg/L auf die Notaufnahme (5 Proben, 26.26 %), 108'400 mg/L auf die Pneumologie (5 Proben, 23.01 %) und 67'300 mg/L auf die Innere Medizin (5 Proben, 14.29 %).
+
+Auf Parameterebene erreichte CRP im Mittel 51'833.33 mg/L (6 Proben, Summe 311'000 mg/L, Anteil 66.03 %), der Vancomycin-Talspiegel 17'300.00 mg/L (5 Proben, Summe 86'500 mg/L, Anteil 18.37 %), der Theophyllin-Spiegel 12'200.00 mg/L (5 Proben, Summe 61'000 mg/L, Anteil 12.95 %) und der Gentamicin-Spiegel 2'500.00 mg/L (5 Proben, Summe 12'500 mg/L, Anteil 2.65 %).
+
+Der höchste Einzelwert trat bei Probe L-2605 (Intensivstation, 2026-07-17, CRP) mit 84'500 mg/L auf, der tiefste bei Probe L-2621 (Intensivstation, 2026-09-15, Gentamicin-Spiegel) mit 600 mg/L.

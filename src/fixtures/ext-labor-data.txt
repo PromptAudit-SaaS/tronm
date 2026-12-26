@@ -1,0 +1,26 @@
+Probe_ID,Station,Datum,Parameter,Wert_mg_L,Wert_ug_L,Status
+L-2601,Intensivstation,2026-07-02,CRP,48.00,48000,Validiert
+L-2602,Innere Medizin,2026-07-06,Vancomycin-Talspiegel,14.50,14500,Validiert
+L-2603,Notaufnahme,2026-07-09,Gentamicin-Spiegel,1.20,1200,Validiert
+L-2604,Pneumologie,2026-07-14,Theophyllin-Spiegel,12.00,12000,Storniert
+L-2605,Intensivstation,2026-07-17,CRP,84.50,84500,Validiert
+L-2606,Innere Medizin,2026-07-21,Theophyllin-Spiegel,11.50,11500,Validiert
+L-2607,Notaufnahme,2026-07-24,CRP,36.00,36000,Validiert
+L-2608,Pneumologie,2026-07-28,Gentamicin-Spiegel,2.40,2400,Validiert
+L-2609,Intensivstation,2026-08-03,Vancomycin-Talspiegel,18.00,18000,Validiert
+L-2610,Innere Medizin,2026-08-06,Vancomycin-Talspiegel,15.00,15000,Storniert
+L-2611,Notaufnahme,2026-08-11,Theophyllin-Spiegel,16.00,16000,Validiert
+L-2612,Pneumologie,2026-08-13,CRP,62.00,62000,Validiert
+L-2613,Intensivstation,2026-08-18,Gentamicin-Spiegel,6.50,6500,Validiert
+L-2614,Innere Medizin,2026-08-20,CRP,29.50,29500,Validiert
+L-2615,Notaufnahme,2026-08-25,Gentamicin-Spiegel,0.90,900,Storniert
+L-2616,Pneumologie,2026-08-27,Vancomycin-Talspiegel,12.50,12500,Validiert
+L-2617,Intensivstation,2026-09-01,Theophyllin-Spiegel,14.00,14000,Validiert
+L-2618,Innere Medizin,2026-09-04,Gentamicin-Spiegel,1.80,1800,Validiert
+L-2619,Notaufnahme,2026-09-08,CRP,51.00,51000,Offen
+L-2620,Pneumologie,2026-09-11,Theophyllin-Spiegel,9.50,9500,Validiert
+L-2621,Intensivstation,2026-09-15,Gentamicin-Spiegel,0.60,600,Offen
+L-2622,Innere Medizin,2026-09-18,Theophyllin-Spiegel,10.00,10000,Validiert
+L-2623,Pneumologie,2026-09-22,CRP,41.50,41500,Storniert
+L-2624,Notaufnahme,2026-09-25,Vancomycin-Talspiegel,19.50,19500,Offen
+L-2625,Pneumologie,2026-09-29,Vancomycin-Talspiegel,22.00,22000,Validiert

@@ -1,0 +1,51 @@
+Datum,Region,Produktgruppe,Vorgangsart,Menge,Warenwert_CHF,Versand_CHF
+2026-07-01,Bern,Kochgeschirr,Verkauf,1,64.80,12.80
+2026-07-02,Ostschweiz,Kaffeemaschinen,Verkauf,2,299.90,
+2026-07-04,Zürich,Kochgeschirr,Verkauf,1,119.50,9.50
+2026-07-06,Bern,Trinkgefässe,Rücksendung,-1,-18.75,-9.50
+2026-07-07,Zürich,Filter & Pflege,Verkauf,1,23.55,6.95
+2026-07-09,Ostschweiz,Kochgeschirr,Verkauf,2,257.80,
+2026-07-11,,Kaffeemaschinen,Verkauf,1,189.90,12.80
+2026-07-13,Zürich,Trinkgefässe,Verkauf,2,37.50,8.45
+2026-07-16,Zürich,Kochgeschirr,Verkauf,1,184.45,7.90
+2026-07-17,Basel,Kaffeemaschinen,Rücksendung,-2,-499.00,-6.95
+2026-07-18,Zürich,Trinkgefässe,Verkauf,2,49.80,
+2026-07-19,Basel,Filter & Pflege,Verkauf,1,12.75,6.95
+2026-07-20,Basel,Kochgeschirr,Verkauf,1,,7.90
+2026-07-23,Bern,Filter & Pflege,Verkauf,2,62.90,9.50
+2026-07-25,Ostschweiz,Kochgeschirr,Rücksendung,-1,-184.45,-9.50
+2026-07-28,Basel,Filter & Pflege,Verkauf,2,69.60,7.90
+2026-07-29,Basel,Trinkgefässe,Verkauf,2,59.90,
+2026-08-05,Ostschweiz,Filter & Pflege,Verkauf,3,58.95,12.80
+2026-08-07,Basel,Trinkgefässe,Verkauf,3,89.85,8.45
+2026-08-08,Bern,Filter & Pflege,Verkauf,2,39.30,8.45
+2026-08-10,Zürich,Kochgeschirr,Rücksendung,-1,-162.70,0.00
+2026-08-11,Zürich,Kochgeschirr,Verkauf,2,129.60,8.45
+2026-08-14,,Kochgeschirr,Verkauf,3,286.80,0.00
+2026-08-17,Bern,Filter & Pflege,Verkauf,3,70.65,
+2026-08-18,Zürich,Kochgeschirr,Verkauf,1,119.50,9.50
+2026-08-19,Zürich,Kaffeemaschinen,Rücksendung,-1,-419.80,-6.95
+2026-08-20,Basel,Filter & Pflege,Verkauf,2,56.80,7.90
+2026-08-21,Bern,Kochgeschirr,Verkauf,2,116.50,9.50
+2026-08-23,Basel,Filter & Pflege,Verkauf,,56.80,9.50
+2026-08-24,Bern,Kaffeemaschinen,Verkauf,1,149.95,
+2026-08-27,Ostschweiz,Kochgeschirr,Rücksendung,-1,-79.90,-7.90
+2026-08-28,Ostschweiz,Trinkgefässe,Verkauf,3,56.25,12.80
+2026-08-30,Basel,Kaffeemaschinen,Verkauf,1,329.00,6.95
+2026-09-02,Bern,Kochgeschirr,Verkauf,1,64.80,9.50
+2026-09-04,Ostschweiz,Trinkgefässe,Verkauf,1,31.20,
+2026-09-05,Ostschweiz,Kaffeemaschinen,Rücksendung,-2,-918.40,-6.95
+2026-09-06,Basel,Trinkgefässe,Verkauf,3,118.50,9.50
+2026-09-08,Zürich,Kaffeemaschinen,Verkauf,2,839.60,0.00
+2026-09-11,Basel,Trinkgefässe,Verkauf,1,39.50,7.90
+2026-09-13,Bern,Kaffeemaschinen,Rücksendung,-2,,-6.95
+2026-09-15,Bern,Kaffeemaschinen,Verkauf,1,459.20,0.00
+2026-09-17,,Trinkgefässe,Verkauf,3,109.20,6.95
+2026-09-18,Bern,Trinkgefässe,Verkauf,2,49.80,
+2026-09-20,Ostschweiz,Filter & Pflege,Rücksendung,-1,-26.20,-7.90
+2026-09-22,Zürich,Kaffeemaschinen,Verkauf,1,279.40,0.00
+2026-09-24,Basel,Filter & Pflege,Verkauf,1,23.55,12.80
+2026-09-25,Ostschweiz,Kaffeemaschinen,Verkauf,2,299.90,0.00
+2026-09-27,Bern,Filter & Pflege,Rücksendung,-1,-28.40,0.00
+2026-09-29,Zürich,Kaffeemaschinen,Verkauf,2,558.80,
+2026-09-30,Ostschweiz,Trinkgefässe,Verkauf,2,105.70,8.45

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -380,7 +380,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.16.1");
+    expect(run(["--version"]).stdout.trim()).toBe("0.17.0");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -461,7 +461,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.16.1 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.17.0 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");
@@ -731,7 +731,110 @@ describe("built CLI: stop hook started by the AI tool", () => {
   test("--config prints the entry with this fixed release and writes nothing", () => {
     const result = run(["hook", "--config"]);
     expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout).hooks.Stop[0].hooks[0].command).toBe("npx -y @promptaudit/tronm@0.16.1 hook");
+    expect(JSON.parse(result.stdout).hooks.Stop[0].hooks[0].command).toBe("npx -y @promptaudit/tronm@0.17.0 hook");
     expect(result.stderr).toContain("Nothing was written");
+  });
+});
+
+
+describe("built CLI: figures against data", () => {
+  const example = fileURLToPath(new URL("./fixtures/data-example.json", import.meta.url));
+  const files = async (root: string) => {
+    const texts = JSON.parse(await readFile(example, "utf8")) as { data: string; rules: string; reply: string };
+    await writeFile(join(root, "sales.csv"), texts.data);
+    await writeFile(join(root, "rules.json"), texts.rules);
+    await writeFile(join(root, "reply.txt"), texts.reply);
+    return texts;
+  };
+  test("the README prints the three files and the complete stdout of the real run", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-data-cli-"));
+    try {
+      const texts = await files(root);
+      const result = run(["data", "sales.csv", "reply.txt", "--rules", "rules.json"], undefined, root);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain("Nothing was sent or written.");
+      expect(result.stderr).toContain("whether the data itself is right");
+      const readme = await readFile(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
+      for (const text of [texts.data, texts.rules, texts.reply, result.stdout]) expect(readme).toContain(text.trim());
+      expect((await readdir(root)).sort()).toEqual(["reply.txt", "rules.json", "sales.csv"]);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("--odcs compares the data file with a contract, exits 2 on a deviation and writes nothing", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-odcs-cli-"));
+    try {
+      await writeFile(join(root, "t.csv"), "id,amount\n1,5\n2,abc\n2,7\n");
+      const contract = "apiVersion: v3.0.2\nkind: DataContract\nname: t\nversion: 1.0.0\nschema:\n  - name: t\n    properties:\n      - name: id\n        logicalType: integer\n        primaryKey: true\n      - name: amount\n        logicalType: number\n        businessName: Betrag\n";
+      await writeFile(join(root, "c.yaml"), contract);
+      const bad = run(["data", "t.csv", "--odcs", "c.yaml", "--json"], undefined, root);
+      expect(bad.status).toBe(2);
+      const report = JSON.parse(bad.stdout) as { format: string; findings: { column: string; rule: string; examples: number[] }[]; truthCertified: boolean };
+      expect(report.format).toBe("tronm-odcs-2");
+      expect(report.findings.map(f => `${f.column}/${f.rule}/${f.examples.join(",")}`)).toEqual(["amount/type/2", "id/key/2,3"]);
+      expect(report.truthCertified).toBe(false);
+      expect(bad.stderr).toContain("Conforming to a contract is not correctness.");
+      await writeFile(join(root, "t.csv"), "id,amount\n1,5\n2,6\n");
+      const good = run(["data", "t.csv", "--odcs", "c.yaml", "--lang", "de"], undefined, root);
+      expect(good.status).toBe(0);
+      expect(good.stdout).toContain("Jede deklarierte Regel, die dieser Leser auswertet, ist eingehalten.");
+      await writeFile(join(root, "reply.txt"), "Der Betrag ist 11.");
+      const request = run(["data", "t.csv", "reply.txt", "--request", "--odcs", "c.yaml"], undefined, root);
+      expect(request.status).toBe(0);
+      expect(request.stdout).toContain('"businessName":"Betrag"');
+      expect(request.stderr).toContain("Nothing was sent.");
+      const refused = run(["data", "t.csv", "reply.txt", "--odcs", "c.yaml"], undefined, root);
+      expect(refused.status).not.toBe(0);
+      expect((await readdir(root)).sort()).toEqual(["c.yaml", "reply.txt", "t.csv"]);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("a reply whose figures are all in the data exits 0; --code tells an unchanged run from a changed one", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-data-cli-"));
+    try {
+      await files(root);
+      await writeFile(join(root, "good.txt"), "Net revenue across all 5 customers is 167'900 CHF. Miller leads with 124'800 CHF; one order of -2'300 CHF was cancelled.\n");
+      const good = run(["data", "sales.csv", "good.txt", "--rules", "rules.json", "--json"], undefined, root);
+      expect(good.status).toBe(0);
+      const report = JSON.parse(good.stdout) as { status: string; code: string; truthCertified: boolean; counts: { exact: number } };
+      expect([report.status, report.truthCertified, report.counts.exact]).toEqual(["no-finding", false, 4]);
+      const same = run(["data", "sales.csv", "good.txt", "--rules", "rules.json", "--code", report.code], undefined, root);
+      expect(same.status).toBe(0);
+      expect(same.stderr).toContain("Code matches");
+      await writeFile(join(root, "good.txt"), "Net revenue across all 5 customers is 167'900 CHF. Miller leads with 124'800 CHF; one order of -2'300 CHF was cancelled. \nMeyer: 10'000.\n");
+      const changed = run(["data", "sales.csv", "good.txt", "--rules", "rules.json", "--code", report.code, "--lang", "de"], undefined, root);
+      expect(changed.status).toBe(2);
+      expect(changed.stderr).toContain("Code differs");
+      expect(changed.stdout).toContain("TRONM-Datenprüfung [tronm-data-12]");
+      await writeFile(join(root, "vague.txt"), "The numbers look fine overall; one order was cancelled.\n");
+      const vague = run(["data", "sales.csv", "vague.txt", "--rules", "rules.json"], undefined, root);
+      expect(vague.status).toBe(3);
+      expect(vague.stdout.split("\n")[0]).toBe("🟡 TRONM · Data check · not checkable · the reply carries no figure to compare · not a pass");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("structured claims: a match exits 0, a claim the proposal calls uncheckable exits 3, a difference exits 2", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-claims-cli-"));
+    try {
+      await writeFile(join(root, "t.csv"), "name;betrag\nAnna;100\nBen;250\n");
+      await writeFile(join(root, "reply.txt"), "Anna hat 100 CHF.");
+      const claim = (extra: object) => JSON.stringify({ claims: [{ quote: "Anna hat 100 CHF.", figure: "100", relation: "", negated: false, ...extra }] });
+      const a = (value: string) => ({ calc: "a", a: { agg: "value", column: "betrag", rows: [{ column: "name", is: "eq", value }] }, b: null, uncheckable: "" });
+      const status = async (text: string) => { await writeFile(join(root, "claims.json"), text); return run(["data", "t.csv", "reply.txt", "--claims", "claims.json"], undefined, root).status; };
+      expect(await status(claim(a("Anna")))).toBe(0);
+      expect(await status(claim({ calc: "", a: null, b: null, uncheckable: "the sentence names no column" }))).toBe(3);
+      expect(await status(claim(a("Ben")))).toBe(2);
+      expect(await status(JSON.stringify({ claims: [] }))).toBe(3);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  test("missing arguments, a linked data file and an unreadable table stop with a message and no output", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tronm-data-cli-"));
+    try {
+      await files(root);
+      await symlink(join(root, "sales.csv"), join(root, "link.csv"));
+      await writeFile(join(root, "empty.csv"), "only a header\n");
+      for (const [args, message] of [[["data", "sales.csv"], "Usage: tronm data"], [["data", "link.csv", "reply.txt"], "Symlink input refused"], [["data", "empty.csv", "reply.txt"], "header line and at least one row"]] as const) {
+        const result = run([...args], undefined, root);
+        expect(result.status).toBe(1);
+        expect(result.stdout).toBe("");
+        expect(result.stderr).toContain(message);
+      }
+    } finally { await rm(root, { recursive: true, force: true }); }
   });
 });
