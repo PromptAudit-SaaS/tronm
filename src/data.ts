@@ -9,7 +9,7 @@ import { MATRIX_LIMITS, checkMatrix, parseMatrix, type MatrixResult, type Matrix
 import { RATE_LIMITS, checkRates, parseRates, type RateResult, type RateRule } from "./rates";
 import { checkFooter, footerShape, parseFooter, type FooterResult, type FooterRule } from "./footer";
 
-export const DATA_FORMAT = "tronm-data-12";
+export const DATA_FORMAT = "tronm-data-13";
 export const DATA_LIMITS = { bytes: 1_048_576, rows: 20_000, columns: 100, reply: 48_000, figures: 400, labels: 50_000, terms: 50, watch: 20, measures: 20, statements: 100 } as const;
 export const DATA_BOUNDARY = "Figures written in digits were compared by value with the named data file. Not checked: whether the data itself is right, sentences without figures, numbers written as words, dates, causes and conclusions. A figure that equals a value by coincidence counts as found; each line says where, so that a person can read it. A figure is tied to the names and column words of its own part of the sentence, to a unit written directly after it when a column name ends with that unit, and to the one row whose distinct key the sentence names; said in other words or placed in another sentence, that tie is not seen. A statement without a figure is checked only in two written forms: «no <column word>» and «<column word>-free» for named rows or with «all»; any other statement without a figure, and any conclusion drawn from one, is not checked. A percentage counts as found only as a share computed from the data or in a column that holds percentages. «per <column word>» after a figure is recomputed as a quotient of two column sums. Which denominator a rate needs is known only from a measure declared in the rules file. A restriction (a value of the data, «without …» before one, a month) is read only from the words of the sentence and its heading; said in other words, it is not seen.";
 export const DATA_BOUNDARY_DE = "Mit Ziffern geschriebene Zahlen wurden dem Wert nach mit der genannten Datendatei verglichen. Nicht geprüft: ob die Daten selbst stimmen, Sätze ohne Zahlen, ausgeschriebene Zahlwörter, Datumsangaben, Ursachen und Schlussfolgerungen. Eine Zahl, die zufällig einem Wert entspricht, zählt als gefunden; jede Zeile nennt die Fundstelle, damit ein Mensch sie lesen kann. Eine Zahl wird an die Namen und Spaltenwörter ihres eigenen Satzteils gebunden, an eine direkt danach geschriebene Einheit, wenn ein Spaltenname mit dieser Einheit endet, und an die eine Zeile, deren eindeutigen Schlüssel der Satz nennt; anders ausgedrückt oder in einem anderen Satz, wird diese Bindung nicht erkannt. Eine Aussage ohne Zahl wird nur in zwei Schreibweisen geprüft: «kein <Spaltenwort>» und «<Spaltenwort>frei» für genannte Zeilen oder mit «alle»; jede andere Aussage ohne Zahl und jeder daraus gezogene Schluss bleibt ungeprüft. Eine Prozentzahl gilt nur als gefunden, wenn sie als Anteil aus den Daten berechnet ist oder in einer Spalte mit Prozentwerten steht. «pro <Spaltenwort>» nach einer Zahl wird als Quotient zweier Spaltensummen nachgerechnet. Welchen Nenner eine Quote braucht, ist nur aus einer in der Regeldatei erklärten Kennzahl bekannt. Eine Einschränkung (ein Wert der Daten, «ohne …» davor, ein Monat) wird nur aus den Worten des Satzes und seiner Überschrift gelesen; anders ausgedrückt, wird sie nicht erkannt.";
@@ -520,7 +520,7 @@ function names(scope: string, word: string): boolean {
   }
 }
 
-interface Candidate { value: number; where: string; scoped: boolean; cmp?: "same" | "differ" | "both"; nonZero?: true; distinct?: number; all?: true; mean?: true; sum?: true; pct?: true; extreme?: true; column?: number; whole?: true; count?: true; columns?: number[] }
+interface Candidate { value: number; where: string; scoped: boolean; cmp?: "same" | "differ" | "both"; nonZero?: true; distinct?: number; all?: true; mean?: true; sum?: true; incompleteSum?: number; pct?: true; extreme?: true; column?: number; whole?: true; count?: true; columns?: number[] }
 interface CellRef extends Candidate { row: number; column: number }
 
 /** The check itself. `dataBytes` and `rulesText` only feed the hashes of the report. */
@@ -868,7 +868,7 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
       let high = low;
       for (const value of values) { if (value < low) low = value; if (value > high) high = value; }
       const filled = values.length === size ? "" : t(` · ${values.length} filled cell(s), empty ones left out`, ` · ${values.length} belegte Zelle(n), leere nicht mitgezählt`);
-      out.push({ value: sum, where: t(`sum of column ${of}`, `Summe der Spalte ${of}`), scoped, sum: true, column, whole: true });
+      out.push({ value: sum, where: t(`sum of column ${of}`, `Summe der Spalte ${of}`), scoped, sum: true, column, whole: true, ...(values.length < size ? { incompleteSum: size - values.length } : {}) });
       out.push({ value: sum / values.length, where: `${t(`mean of column ${of}`, `Mittelwert der Spalte ${of}`)}${filled}`, scoped, whole: true, column, mean: true });
       out.push({ value: low, where: t(`smallest value of column ${of}`, `kleinster Wert der Spalte ${of}`), scoped, column, extreme: true, whole: true });
       out.push({ value: high, where: t(`largest value of column ${of}`, `grösster Wert der Spalte ${of}`), scoped, column, extreme: true, whole: true });
@@ -1159,8 +1159,8 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
   const tableWide = globalAggregates.filter(candidate => candidate.count && candidate.column === undefined && !candidate.columns);
 
   const here0 = (figure: Figure) => normal(`${(sentences[figure.scope] ?? "").slice(0, figure.end)}|`).length - 1;
-  interface Found { status: FigureStatus; where: string; value: number | null; column?: number; counted?: true; reading?: "full" | "loose"; full?: Set<number> }
-  const results: (FigureResult & { value: number | null; figure: Figure; column?: number; strict?: true; counted?: true; reading?: "full" | "loose"; full?: Set<number>; plain?: true })[] = [];
+  interface Found { status: FigureStatus; where: string; value: number | null; column?: number; counted?: true; reading?: "full" | "loose"; full?: Set<number>; incompleteSum?: number; cell?: true }
+  const results: (FigureResult & { value: number | null; figure: Figure; column?: number; strict?: true; counted?: true; reading?: "full" | "loose"; full?: Set<number>; plain?: true; incompleteSum?: number; cell?: true })[] = [];
   // «6 Tickets mit Dauer»: a noun, «mit» and a word of a number column say that the filled cells of that column are counted.
   const withColumn = (after: string): boolean => {
     const found = /^\s?\p{L}+\s+(?:mit|with)\s+((?:\p{L}+[- ]?){1,2})/u.exec(after);
@@ -1234,7 +1234,7 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
       if (filledOnly && candidate.count && candidate.column === undefined && !candidate.columns) return false;
       if (bound !== null && candidate.extreme && !info.extremes) return false;
       if (units && !(candidate.column !== undefined ? units.has(candidate.column) : !!candidate.columns && candidate.columns.every(column => units.has(column)))) return false;
-      if (words && !(candidate.column !== undefined ? words.has(candidate.column) : !candidate.columns || candidate.columns.some(column => words.has(column)))) return false;
+      if (words && !(candidate.column !== undefined ? words.has(candidate.column) : !candidate.columns || (candidate.pct && words.size > 1 ? candidate.columns.every(column => words.has(column)) : candidate.columns.some(column => words.has(column))))) return false;
       return true;
     };
     const hits = cellHits(figure).filter(h => (bound === null || h.candidate.row === bound) && (!units || units.has(h.candidate.column)) && (!words || words.has(h.candidate.column)) && (nextColumn === null || h.candidate.column === nextColumn));
@@ -1273,17 +1273,17 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
         const direct = plan.cells && !filledOnly && !rowWord && !(plain && (local?.empties || lackAfter)) && !(plain && words === null && bound === null && (attempt.rows === null || attempt.rows.size > 1) && (figure.readings[0] as Reading).value < 100) ? hits.find(h => h.hit.exact === exact && (exact || tied || h.hit.unit !== 1 || Number.isInteger(h.candidate.value)) && (attempt.rows === null || attempt.rows.has(h.candidate.row)) && (!attempt.columns.size || attempt.columns.has(h.candidate.column))) : undefined;
         if (direct) {
           const more = hits.filter(h => h.hit.exact === direct.hit.exact).length - 1;
-          return { status: attempt.carried ? "context" : exact ? "exact" : "rounded", where: `${where(direct.candidate)}${rounded(direct.hit)}${more > 0 ? t(` · same value in ${more} more cell(s)`, ` · gleicher Wert in ${more} weiteren Zelle(n)`) : ""}${taken}`, value: direct.candidate.value, column: direct.candidate.column, ...readingOf(attempt.rows, attempt.carried) };
+          return { status: attempt.carried ? "context" : exact ? "exact" : "rounded", where: `${where(direct.candidate)}${rounded(direct.hit)}${more > 0 ? t(` · same value in ${more} more cell(s)`, ` · gleicher Wert in ${more} weiteren Zelle(n)`) : ""}${taken}`, value: direct.candidate.value, column: direct.candidate.column, cell: true as const, ...readingOf(attempt.rows, attempt.carried) };
         }
         // How many cells of a column are filled, empty or equal to another column is offered only where the sentence names a column.
         const usable = [...inRow, ...plan.pool().filter(candidate => !(candidate.count && (candidate.column !== undefined || candidate.columns) && !attempt.columns.size && !words && !(filledOnly && candidate.column !== undefined)) && !(plain && !exact && ((candidate.extreme && !extremeWord) || (candidate.mean && !meanWord))))].filter(fits).filter(candidate => !(small && !quantity && words === null && bound === null && candidate.column !== undefined && !candidate.count && !attempt.columns.has(candidate.column)));
         // Two column words in one part: what compares exactly those two columns is read first.
         const computed = match(figure, words && words.size > 1 ? [...usable.filter(candidate => candidate.columns?.every(column => words.has(column))), ...usable] : usable);
         const quantified = quantity && exact && !words && !computed ? match(figure, aggregates(attempt.rows, new Set(), attempt.groups.length === 1 ? (attempt.groups[0] as Group).desc : "").filter(candidate => candidate.sum && candidate.column !== undefined && !unitOf(candidate.column) && !percentColumn[candidate.column])) : null;
-        if (quantified?.hit.exact) return { status: attempt.carried ? "context" : "exact", where: `${quantified.candidate.where} = ${formatNumber(quantified.candidate.value)}${taken}`, value: quantified.candidate.value, column: quantified.candidate.column as number, ...readingOf(attempt.rows, attempt.carried) };
+        if (quantified?.hit.exact) return { status: attempt.carried ? "context" : "exact", where: `${quantified.candidate.where} = ${formatNumber(quantified.candidate.value)}${taken}`, value: quantified.candidate.value, column: quantified.candidate.column as number, ...(quantified.candidate.incompleteSum ? { incompleteSum: quantified.candidate.incompleteSum } : {}), ...readingOf(attempt.rows, attempt.carried) };
         if (computed && computed.hit.exact === exact) {
           const column = computed.candidate.column;
-          return { status: attempt.carried ? "context" : exact ? "exact" : "rounded", where: `${computed.candidate.where} = ${formatNumber(computed.candidate.value)}${computed.candidate.pct ? " %" : ""}${rounded(computed.hit)}${taken}`, value: computed.candidate.pct ? null : computed.candidate.value, ...(column === undefined ? {} : { column }), ...(computed.candidate.count ? { counted: true as const } : {}), ...(inRow.includes(computed.candidate) || (computed.candidate.all && !ownLabel && local?.labelled) ? {} : readingOf(computed.candidate.scoped ? attempt.rows : null, attempt.carried)) };
+          return { status: attempt.carried ? "context" : exact ? "exact" : "rounded", where: `${computed.candidate.where} = ${formatNumber(computed.candidate.value)}${computed.candidate.pct ? " %" : ""}${rounded(computed.hit)}${taken}`, value: computed.candidate.pct ? null : computed.candidate.value, ...(column === undefined ? {} : { column }), ...(computed.candidate.count ? { counted: true as const } : {}), ...(computed.candidate.incompleteSum ? { incompleteSum: computed.candidate.incompleteSum } : {}), ...(inRow.includes(computed.candidate) || (computed.candidate.all && !ownLabel && local?.labelled) ? {} : readingOf(computed.candidate.scoped ? attempt.rows : null, attempt.carried)) };
         }
       }
     }
@@ -1305,6 +1305,8 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
       const last = results[results.length - 1] as (typeof results)[number];
       if (found.counted) last.counted = true;
       if (found.reading) { last.reading = found.reading; last.full = found.full as Set<number>; }
+      if (found.incompleteSum) last.incompleteSum = found.incompleteSum;
+      if (found.cell) last.cell = true;
       if (!figure.percent && !unitColumns(figure.unit) && figure.readings.every(reading => reading.unit >= 1 && Number.isInteger(reading.value))) last.plain = true;
       continue;
     }
@@ -1624,6 +1626,7 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
   };
   const EVERY = /(?:^|[^\p{L}])(?:alle[nrsm]?|sämtliche[nrsm]?|jede[nrsm]?|überall|ausnahmslos|durchwegs|stets|immer|nirgends|all|every|each|always|nowhere)(?![\p{L}])/u;
   const DENIED = /(?:^|[^\p{L}])(?:nicht|not|kaum|nie|niemals|never|kein\p{L}{0,2}|no)\s+(?:\p{L}+\s+){0,2}$/u;
+  const ONLYWORD = /(?:^|[^\p{L}])(nur|ausschliesslich|ausschließlich|einzig|allein|lediglich|only|solely|exclusively)\s+(?:(?:in|im|bei|für|der|die|das|den|dem|at|for|the)\s+){0,2}$/u;
   sentences.forEach((raw, index) => {
     if (statements.length >= DATA_LIMITS.statements || scopes[index] !== raw || /\?\s*$/.test(raw)) return;
     const found = scan(raw);
@@ -1657,7 +1660,16 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
         const first = other[0] as number;
         statements.push({ text: claim.words, line, status: "contradicted", where: t(`${head}: ${other.length} row(s) hold a value other than 0, first ${cellWhere(first, claim.column)} = ${formatNumber(((table.rows[first] as Cell[])[claim.column] as Cell).value as number)}.`, `${head}: ${other.length} Zeile(n) mit einem Wert ungleich 0, zuerst ${cellWhere(first, claim.column)} = ${formatNumber(((table.rows[first] as Cell[])[claim.column] as Cell).value as number)}.`) });
       } else if (empty) statements.push({ text: claim.words, line, status: "unverifiable", where: t(`${head}: ${empty} cell(s) are empty; an empty cell is not a 0.`, `${head}: ${empty} Zelle(n) sind leer; eine leere Zelle ist keine 0.`) });
-      else statements.push({ text: claim.words, line, status: "confirmed", where: t(`${head}: every value is 0.`, `${head}: jeder Wert ist 0.`) });
+      else {
+        // «Nur Süd ist kostenfrei»: an exclusivity word directly before a named row also says that no other row holds a 0.
+        const exclusive = named ? found.marks.filter(mark => mark.at >= low && mark.at < high).map(mark => ONLYWORD.exec(text.slice(Math.max(0, mark.at - 32), mark.at))).find(hit => hit !== null) : undefined;
+        const rest = exclusive ? table.rows.map((_, row) => row).filter(row => !(named as Set<number>).has(row)) : [];
+        const zero = rest.filter(row => { const value = ((table.rows[row] as Cell[])[claim.column] as Cell).value; return value !== null && Math.abs(value) <= 1e-9; });
+        const blank = rest.filter(row => ((table.rows[row] as Cell[])[claim.column] as Cell).value === null).length;
+        if (exclusive && zero.length) statements.push({ text: claim.words, line, status: "contradicted", where: t(`${head}: every value is 0, but the sentence says «${exclusive[1]}» and ${zero.length} other row(s) hold 0 as well, first ${cellWhere(zero[0] as number, claim.column)}.`, `${head}: jeder Wert ist 0, der Satz sagt aber «${exclusive[1]}» und ${zero.length} weitere Zeile(n) enthalten ebenfalls 0, zuerst ${cellWhere(zero[0] as number, claim.column)}.`) });
+        else if (exclusive && blank) statements.push({ text: claim.words, line, status: "unverifiable", where: t(`${head}: every value is 0; the sentence says «${exclusive[1]}» and ${blank} cell(s) of other rows are empty; an empty cell is not a 0.`, `${head}: jeder Wert ist 0; der Satz sagt «${exclusive[1]}» und ${blank} Zelle(n) anderer Zeilen sind leer; eine leere Zelle ist keine 0.`) });
+        else statements.push({ text: claim.words, line, status: "confirmed", where: t(`${head}: every value is 0.`, `${head}: jeder Wert ist 0.`) });
+      }
     }
   });
 
@@ -1702,6 +1714,45 @@ export function checkFigures(table: Table, reply: string, rules: DataRules | nul
   const unverifiable = statements.filter(statement => statement.status === "unverifiable").length;
   if (!results.length && !confirmed && !totals.some(total => total.status === "confirmed") && !matrix.some(entry => entry.status === "confirmed") && !rates.some(entry => entry.status === "confirmed") && !footer.some(entry => entry.status === "confirmed")) open.push(t("The reply carries no figure and no statement that could be compared with the data.", "Die Antwort enthält keine Zahl und keine Aussage, die sich mit den Daten vergleichen liess."));
   if (unverifiable) open.push(t(`${unverifiable} statement(s) without a figure meet empty cells; an empty cell is not a 0.`, `${unverifiable} Aussage(n) ohne Zahl treffen auf leere Zellen; eine leere Zelle ist keine 0.`));
+  // A found value settles only the value. What the words around it claim beyond it is named as not compared, never passed over.
+  const NEGATED = /(?:^|[^\p{L}])(nicht|keine[nrms]?|kein|nie|niemals|not|never)\s+(?:(?:genau|exakt|ganz|exactly|quite)\s+)?(?:(?:CHF|EUR|USD|GBP|Fr\.|SFr\.|€|\$|£)\s?)?$/iu;
+  const COMPARED = /(?:^|[^\p{L}])(mehr als|weniger als|mindestens|höchstens|knapp unter|knapp über|more than|less than|fewer than|at least|at most)\s+(?:(?:CHF|EUR|USD|GBP|Fr\.|SFr\.|€|\$|£)\s?)?$/iu;
+  const SUBUNIT = /^(?:rappen|rp|cents?|ct|pence|penny)$/;
+  const SUBJECT = /^(?:(?:[Ii]n|[Ii]m|[Bb]ei|[Ff]ür|[Aa]t|[Ff]or)\s+)?(\p{Lu}[\p{L}-]{1,40})\s+(?:hatte[n]?|hat|haben|verzeichnete[n]?|meldete[n]?|zählte[n]?|erreichte[n]?|erzielte[n]?|gab|gibt|kam|kamen|lag|lagen|had|has|have|recorded|reported|reached|counted)(?![\p{L}])/u;
+  const NOSUBJECT = new Set(["es", "sie", "er", "wir", "man", "das", "dies", "diese", "dieser", "dieses", "alle", "jede", "jeder", "jedes", "beide", "davon", "dabei", "damit", "dort", "hier", "zudem", "insgesamt", "gesamthaft", "total", "it", "they", "he", "she", "we", "there", "this", "that", "these", "those", "all", "each", "both", "overall"]);
+  const knownWord = (word: string) => labels.has(word) || inflected.has(word) || variantsOf(word).length > 0 || columnWords.some(entry => entry.word === word || entry.word.startsWith(word) || word.startsWith(entry.word)) || columnParts.some(entry => entry.part === word || word.startsWith(entry.part)) || [...labels.keys()].some(key => key.split(" ").includes(word));
+  const line = (result: (typeof results)[number]) => `«${result.token}» (${t("reply line", "Antwortzeile")} ${result.line})`;
+  const periodWords = new Set<string>();
+  for (const result of results) {
+    if (!good(result.status)) continue;
+    const sentence = sentences[result.figure.scope] ?? "";
+    const before = sentence.slice(0, result.figure.pos);
+    const denied = NEGATED.exec(before);
+    const compared = denied ? null : COMPARED.exec(before);
+    if (denied) open.push(t(`${line(result)} stands after «${denied[1]}»: the value was found in the data, the denial was not compared.`, `${line(result)} steht nach «${denied[1]}»: Der Wert wurde in den Daten gefunden, die Verneinung wurde nicht verglichen.`));
+    if (compared) open.push(t(`${line(result)} stands after «${compared[1]}»: the value was found in the data, the comparison was not recomputed.`, `${line(result)} steht nach «${compared[1]}»: Der Wert wurde in den Daten gefunden, der Vergleich wurde nicht nachgerechnet.`));
+    if (SUBUNIT.test(unitName(result.figure.unit)) && result.column !== undefined && !unitName(columnName(result.column)).includes(unitName(result.figure.unit))) open.push(t(`${line(result)} is written with «${result.figure.unit}»; column «${columnName(result.column)}» names no such unit, so the unit was not compared.`, `${line(result)} ist mit «${result.figure.unit}» geschrieben; Spalte «${columnName(result.column)}» nennt keine solche Einheit, die Einheit wurde also nicht verglichen.`));
+    if (result.incompleteSum) open.push(t(`${line(result)} equals a column sum that leaves out ${result.incompleteSum} empty cell(s); an empty cell is not a 0.`, `${line(result)} entspricht einer Spaltensumme, bei der ${result.incompleteSum} leere Zelle(n) fehlen; eine leere Zelle ist keine 0.`));
+    // «Ost hatte 8 Tests»: the sentence opens with a name the data does not hold, and the value was found in some row.
+    if (result.cell && keyColumn.some(Boolean)) {
+      const info = scopeInfo(result.figure.scope);
+      const local = localOf(result.figure);
+      const subject = SUBJECT.exec(sentence.trim())?.[1];
+      const word = subject ? normal(subject) : "";
+      if (word && info.rows === null && !local?.labelled && (info.attempts[0] as Selection).rows === null && !NOSUBJECT.has(word) && !knownWord(word)) open.push(t(`${line(result)}: the sentence opens with «${subject}», which the data does not hold as a value; the row the figure was found in is not the one the sentence names.`, `${line(result)}: Der Satz beginnt mit «${subject}», das in den Daten nicht als Wert vorkommt; die Zeile der Fundstelle ist nicht die, die der Satz nennt.`));
+    }
+    // A month or quarter in the sentence of a found figure, while the data has no date column to select rows by.
+    if (dateColumn < 0 && !dated.some(Boolean)) {
+      const text = normal(sentence);
+      for (const found of [...text.matchAll(MONTH), ...text.matchAll(QUARTER)]) {
+        const name = (found[1] as string | undefined) ?? "";
+        if (name === "may" && !found[2]) continue;
+        if (name && knownWord(name)) continue;
+        periodWords.add(found[0]);
+      }
+    }
+  }
+  if (periodWords.size) open.push(t(`The reply names a period (${[...periodWords].slice(0, 5).map(word => `«${word}»`).join(", ")}); the data has no date column, so no figure was restricted to it.`, `Die Antwort nennt einen Zeitraum (${[...periodWords].slice(0, 5).map(word => `«${word}»`).join(", ")}); die Daten haben keine Datumsspalte, keine Zahl wurde also darauf eingeschränkt.`));
   if (!complete) open.push(t("The reply or the data was not read in full; the part beyond the limit was not compared.", "Die Antwort oder die Daten wurden nicht vollständig gelesen; der Teil jenseits der Grenze wurde nicht verglichen."));
   const openTotals = totals.filter(total => total.status === "unverifiable").length;
   if (openTotals) open.push(t(`${openTotals} declared total(s) could not be recomputed.`, `${openTotals} erklärte Summe(n) liessen sich nicht nachrechnen.`));

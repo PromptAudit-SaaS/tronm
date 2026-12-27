@@ -108,3 +108,12 @@ Read-back the same day: the npm registry returned 0.17.0 as `latest`, published 
 The README of the 0.17.0 npm package was written before publication and still says "Source candidate … Not yet published"; a published version cannot be changed, so the corrected sentence is in the repository only and reaches npm with the next version.
 
 Not performed: submission of 0.17.0 to the MCP Registry (its API still returns 0.16.0 as latest), a session in an AI client with 0.17.0, a new demo recording (the README recording remains the 0.16.0 one) and an update of the chat check's fixed version (it stays at 0.16.0 until the owner approves the new version and checksum). The monorepo manifest remains `private: true`.
+
+
+## 0.17.1 release candidate (27 December 2026)
+
+Owner approval in chat, 27 December 2026: publish the prepared correction as well. Package manifest, CLI runtime and MCP Registry descriptor name 0.17.1. The only behavioural change against the published 0.17.0 is the figure check: the data format is tronm-data-13 and the nine counterexamples from an independent test of 0.17.0 are kept with their sentences unchanged in src/data-gegenproben.test.ts, beside five control sentences. Commands, tools, receipts and contract formats are unchanged. The monorepo manifest stays `private: true`; only the approved standalone release tree uses `private: false`. The fixed version of the chat check is not changed by this release.
+
+Known wording gaps remain explicit in README and tests (including "über 80", "keineswegs" and "Tests in Ost: 8"); package acceptance is not proof against arbitrary reports. Real AI-editor sessions are not part of this candidate. The README recording remains the earlier measured recording.
+
+Local acceptance, 27 December 2026 (Zurich): independently assembled source passed 560/560 tests and strict package typecheck. The counterexample test now resolves its CLI through node:url instead of Bun-only ImportMeta.dir, without changing its sentences or expected outcomes. The actual npm-pack archive contained nine allowlisted regular files; SHA-256 d006884e9dace17f194760a82af08f445a56236ec56a81efca502c892f6684ea. At that point the candidate still carried the number 0.17.0 and a private manifest; the extracted Node CLI ran demo and returned exits 0/2/3 for a correct percentage, the incorrect cross-column percentage and an uncheckable denial. Neither a source-file check nor these fixtures establish semantic correctness on arbitrary reports.

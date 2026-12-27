@@ -380,7 +380,7 @@ describe("built CLI: understand, check, remember", () => {
     expect(law.stdout).toContain("Operator established in: Switzerland");
     expect(law.stderr).toContain("not legal advice");
     expect(run(["intent", "--send"], words).status).toBe(1);
-    expect(run(["--version"]).stdout.trim()).toBe("0.17.0");
+    expect(run(["--version"]).stdout.trim()).toBe("0.17.1");
     expect(run(["--help"]).stdout).toContain("tronm memory add");
   });
 });
@@ -461,7 +461,7 @@ describe("built CLI step receipt", () => {
       const reply = "notes.md was read.\nRuntime behaviour was not checked.";
       const issued = run(["witness", "--dir", root, "--files", "notes.md", "--lang", "de"], reply);
       expect(issued.status).toBe(0);
-      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.17.0 · ");
+      expect(issued.stdout).toContain("TRONM-Schrittquittung [v7] · 0.17.1 · ");
       expect(issued.stdout).toContain("Projektgedächtnis: nicht vorhanden");
       expect(issued.stdout).toContain("Datei: notes.md ");
       expect(issued.stdout).not.toContain("Opening hours");
@@ -731,7 +731,7 @@ describe("built CLI: stop hook started by the AI tool", () => {
   test("--config prints the entry with this fixed release and writes nothing", () => {
     const result = run(["hook", "--config"]);
     expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout).hooks.Stop[0].hooks[0].command).toBe("npx -y @promptaudit/tronm@0.17.0 hook");
+    expect(JSON.parse(result.stdout).hooks.Stop[0].hooks[0].command).toBe("npx -y @promptaudit/tronm@0.17.1 hook");
     expect(result.stderr).toContain("Nothing was written");
   });
 });
@@ -802,7 +802,7 @@ describe("built CLI: figures against data", () => {
       const changed = run(["data", "sales.csv", "good.txt", "--rules", "rules.json", "--code", report.code, "--lang", "de"], undefined, root);
       expect(changed.status).toBe(2);
       expect(changed.stderr).toContain("Code differs");
-      expect(changed.stdout).toContain("TRONM-Datenprüfung [tronm-data-12]");
+      expect(changed.stdout).toContain("TRONM-Datenprüfung [tronm-data-13]");
       await writeFile(join(root, "vague.txt"), "The numbers look fine overall; one order was cancelled.\n");
       const vague = run(["data", "sales.csv", "vague.txt", "--rules", "rules.json"], undefined, root);
       expect(vague.status).toBe(3);
