@@ -544,7 +544,7 @@ describe("format 4: what a figure claims is settled before its value is compared
   });
   test("the code changes with a statement, and the terminal lines carry it", () => {
     const report = region("Das Angebot ist in allen Regionen kostenfrei.");
-    expect(report.format).toBe("tronm-data-12");
+    expect(report.format).toBe("tronm-data-13");
     expect(report.counts.contradicted).toBe(1);
     expect(report.code).not.toBe(region("Das Angebot ist in allen Regionen verfügbar.").code);
     expect(renderData(report, "x", "de")).toContain("✗ «kostenfrei» · Antwortzeile 1 · AUSSAGE OHNE ZAHL WIDERSPRICHT DEN DATEN");
@@ -583,7 +583,6 @@ describe("known misses added with format 4", () => {
   });
   test("a statement without a figure in other words is not seen", () => {
     expect(region("Das Angebot kostet in sämtlichen Regionen nichts.").statements).toEqual([]);
-    expect(region("Jede Region hat mehr als 50 Tests durchgeführt.").status).toBe("no-finding");
   });
   test("«pro» before a word that names no column is not recomputed", () => {
     expect(region("Die Kosten betragen CHF 1’245 pro Kopf.").status).toBe("no-finding");
@@ -902,7 +901,7 @@ describe("format 10: a declared period table is recomputed row by row and sum by
   test("confirmed: every row meets its total and every declared sum holds in all thirteen columns", () => {
     const report = run();
     expect(report.matrix.map(entry => entry.status)).toEqual(Array(13).fill("confirmed"));
-    expect([report.status, report.open, report.counts.matrix, report.counts.matrixDiffer, report.format]).toEqual(["no-finding", [], 13, 0, "tronm-data-12"]);
+    expect([report.status, report.open, report.counts.matrix, report.counts.matrixDiffer, report.format]).toEqual(["no-finding", [], 13, 0, "tronm-data-13"]);
     expect(renderData(report, "0.0.0", "de")).toContain("Matrix: 13 Zeile(n) und erklärte Summe(n) · 13 gehen auf · 0 weichen ab · 0 nicht prüfbar");
   });
   test("contradicted: one changed month is named in its row and in both sums it touches, with the difference", () => {
@@ -968,7 +967,7 @@ describe("format 11: a declared rate statement is recomputed line by line, and l
   test("confirmed: every line with rate and base and both declared sums add up; the declared header gets a notice, not an open point", () => {
     const report = run();
     expect(report.rates.map(entry => [entry.kind, entry.status])).toEqual([...Array(5).fill(["row", "confirmed"]), ["sum", "confirmed"], ["sum", "confirmed"]]);
-    expect([report.status, report.open, report.counts.rates, report.counts.ratesDiffer, report.counts.ratesPlain, report.format]).toEqual(["no-finding", [], 7, 0, 4, "tronm-data-12"]);
+    expect([report.status, report.open, report.counts.rates, report.counts.ratesDiffer, report.counts.ratesPlain, report.format]).toEqual(["no-finding", [], 7, 0, 4, "tronm-data-13"]);
     expect(report.data.above).toEqual({ header: 5, lines: 3, declared: true });
     expect(report.notices.join(" ")).toContain("3 Zeile(n) über der erklärten Kopfzeile (Zeile 5)");
     expect(report.rates[3]?.where).toContain("1.213 % von 6'300 ergeben 76.4 (auf 0.05 gerundet aus 76.419)");
@@ -1059,7 +1058,7 @@ describe("format 12: a summary line under the table is declared, recomputed and 
   test("confirmed: every declared column of the summary line equals the lines above, and the line is not a data line", () => {
     const report = run();
     expect(report.footer.map(entry => [entry.column, entry.status])).toEqual([["Netto", "confirmed"], ["MWST", "confirmed"], ["Brutto", "confirmed"], ["Stück", "confirmed"]]);
-    expect([report.status, report.open, report.data.rows, report.counts.footer, report.counts.footerDiffer, report.format]).toEqual(["no-finding", [], 4, 4, 0, "tronm-data-12"]);
+    expect([report.status, report.open, report.data.rows, report.counts.footer, report.counts.footerDiffer, report.format]).toEqual(["no-finding", [], 4, 4, 0, "tronm-data-13"]);
     expect(report.notices.join(" ")).toContain("Die letzte Zeile («Total») wurde als Summenzeile erklärt");
     const text = renderData(report, "0.0.0", "de");
     expect(text).toContain("Summenzeile: 4 Spalte(n) erklärt · 4 gehen auf · 0 weichen ab · 0 nicht prüfbar");
@@ -1117,5 +1116,64 @@ describe("format 12: a summary line under the table is declared, recomputed and 
   test("the fixture carries invented values only", () => {
     expect(LIST).toContain("Atelier Birkenhof");
     expect(LIST).not.toMatch(/CH\d{2}\s?\d{4}|756\.\d{4}/);
+  });
+});
+
+// Fictional. Four regions; the counter-checks of an independent test of 0.17.0 run through the CLI in data-gegenproben.test.ts.
+const FOUR = "Region,Tests,Positive,Kosten,Einwohner\nNord,50,10,500,1000\nSued,80,8,0,1200\nWald,8,0,145,290\nWest,191,5,600,1000\n";
+const FOUR_RULES = JSON.stringify({ terms: { positiv: "Positive", Kosten: "Kosten", Test: "Tests", Einwohner: "Einwohner" }, measures: [{ name: "Positivquote", numerator: "Positive", denominator: "Tests" }] });
+const four = (reply: string, data = FOUR) => checkData(data, reply, FOUR_RULES, "de");
+
+describe("format 13: what the words around a found value claim is named, never passed over", () => {
+  test("moved from the known misses of format 4, sentence unchanged: the comparison is named as not recomputed", () => {
+    const report = region("Jede Region hat mehr als 50 Tests durchgeführt.");
+    expect(report.status).toBe("not-checkable");
+    expect(report.open[0]).toContain("«mehr als»");
+  });
+  test("a share between two named columns is not confirmed by a share with a third column", () => {
+    expect(four("Bei Nord waren 10 % der Tests positiv.").status).toBe("findings");
+    expect(four("Bei Nord waren 20 % der Tests positiv.").status).toBe("no-finding");
+  });
+  test("a denied figure, a comparison word, a sub-unit and a period without a date column are not a match", () => {
+    for (const [sentence, word] of [["Süd hatte nicht 80 Tests.", "«nicht»"], ["Süd hatte mehr als 80 Tests.", "«mehr als»"], ["Nord hatte Kosten von 500 Rappen.", "«Rappen»"], ["Süd hatte im Mai 80 Tests.", "«mai»"]] as const) {
+      const report = four(sentence);
+      expect([sentence, report.status]).toEqual([sentence, "not-checkable"]);
+      expect(report.open.join(" ")).toContain(word);
+      expect(report.figures[0]?.status).toBe("exact");
+    }
+  });
+  test("a sentence that opens with a name the data does not hold is not a match", () => {
+    expect(four("Ost hatte 8 Tests.").open[0]).toContain("«Ost»");
+    expect(four("In Ost gab es 8 Tests.").status).toBe("not-checkable");
+  });
+  test("a column sum that leaves out an empty cell is not a match", () => {
+    expect(four("Die Gesamtkosten betrugen CHF 645.", FOUR.replace(",600,", ",,")).status).toBe("not-checkable");
+    expect(four("Insgesamt gab es 18 positive Fälle.", FOUR.replace("191,5,", "191,,")).open[0]).toContain("1 leere Zelle(n)");
+  });
+  test("«nur» before a named row also claims that no other row holds a 0", () => {
+    const report = four("Nur Süd ist kostenfrei.", FOUR.replace(",145,", ",0,"));
+    expect(report.statements[0]?.status).toBe("contradicted");
+    expect(report.statements[0]?.where).toContain("Datenzeile 3");
+    expect(four("Nur Süd ist kostenfrei.").statements[0]?.status).toBe("confirmed");
+    expect(four("Nur Süd ist kostenfrei.", FOUR.replace(",145,", ",,")).statements[0]?.status).toBe("unverifiable");
+  });
+  test("counter-checks: sentences without such a word end as before", () => {
+    for (const sentence of ["Süd hatte 80 Tests.", "Nord hatte 50 Tests und Süd 80 Tests.", "Nord hatte Kosten von 500 Franken.", "Die Kosten betrugen insgesamt CHF 1'245.", "Nord hatte eine Positivquote von 20 %."]) expect([sentence, four(sentence).status]).toEqual([sentence, "no-finding"]);
+    expect(orders("Die 3 nicht stornierten Aufträge ergeben 460 netto.").map(f => f.status)).toEqual(["exact", "exact"]);
+  });
+});
+
+describe("known misses added with format 13", () => {
+  test("a comparison or denial said in another word is not seen", () => {
+    expect(four("Süd hatte über 80 Tests.").status).toBe("no-finding");
+    expect(four("Süd hatte keineswegs 80 Tests.").status).toBe("no-finding");
+    expect(four("Süd hatte 80 Tests, nicht mehr.").status).toBe("no-finding");
+  });
+  test("an unknown name that does not open the sentence, and a period that is neither month nor quarter, are not seen", () => {
+    expect(four("Tests in Ost: 8.").status).toBe("no-finding");
+    expect(four("Süd hatte im ersten Halbjahr 80 Tests.").status).toBe("no-finding");
+  });
+  test("a true denial of a value another column holds is still reported as a finding", () => {
+    expect(four("Süd hatte nicht 8 Tests.").status).toBe("findings");
   });
 });
