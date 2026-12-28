@@ -32,7 +32,7 @@ export function runChanges(): ChangeResult[] {
       seen.set(key, nth + 1);
       const line = lines[figure.line - 1] ?? "";
       // A day of a date («1. Juli») is not a figure of the report and is not the one to change.
-      const at = [...line.matchAll(new RegExp(`(?<![\\d.,'’])${core.replace(/[.]/g, "\\.")}(?![\\d'’]|[.,]\\d|\\.\\s?(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Quartal))`, "g"))].map(found => found.index ?? -1)[nth] ?? -1;
+      const at = [...line.matchAll(new RegExp(`(?<![\\d.,'’])${core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\d'’]|[.,]\\d|\\.\\s?(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Quartal))`, "g"))].map(found => found.index ?? -1)[nth] ?? -1;
       if (at < 0) return;
       // A decimal comma («9,7») is read and written back as one; without this the changed figure was not a number.
       const comma = /^\d+,\d{1,2}$/.test(core);
